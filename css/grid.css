@@ -1,93 +1,137 @@
 /* ==========================================================================
-   CUADRÍCULA VISUAL SEMANAL Y VISTA DE AGENDA MÓVIL
+   CUADRÍCULA VISUAL SEMANAL Y VISTA DE AGENDA DIARIA
    ========================================================================== */
 
 .timetable-wrapper {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  padding: 1.4rem;
+  padding: 1.35rem;
 }
 
 .timetable-header-banner {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 1.15rem;
+  margin-bottom: 1.1rem;
   flex-wrap: wrap;
   gap: 1rem;
 }
 
-.timetable-controls-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  margin-bottom: 1rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--border-color);
+.timetable-header-banner h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 0.15rem;
 }
 
+.timetable-header-banner p {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* Leyenda limpia sin cajas tipo cápsula */
 .timetable-legend {
   display: flex;
-  gap: 0.85rem;
+  align-items: center;
+  gap: 0.6rem 1rem;
   flex-wrap: wrap;
-  font-size: 0.82rem;
+  font-size: 0.79rem;
 }
 
 .legend-item {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  background: var(--bg-input);
-  padding: 0.25rem 0.6rem;
-  border-radius: 6px;
-  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  line-height: 1.3;
+}
+
+.legend-item strong {
+  color: var(--text-main);
+  font-weight: 600;
 }
 
 .legend-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
   flex-shrink: 0;
+  background: var(--course-accent, var(--primary));
+}
+
+/* Barra de controles de la cuadrícula */
+.timetable-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.timetable-preset-group {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.timetable-preset-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
 .timetable-scroll-container {
   overflow-x: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
 }
 
 .timetable-grid {
   display: grid;
-  grid-template-columns: 85px repeat(7, minmax(130px, 1fr));
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
+  grid-template-columns: 88px repeat(6, minmax(132px, 1fr));
   background: var(--bg-card);
-  min-width: 900px;
+  min-width: 860px;
 }
 
 .day-header-cell {
-  background: var(--bg-input);
-  padding: 0.65rem 0.5rem;
+  background: var(--bg-surface);
+  padding: 0.7rem 0.5rem;
   text-align: center;
-  font-weight: 700;
-  font-size: 0.88rem;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.84rem;
+  letter-spacing: -0.01em;
   border-bottom: 1px solid var(--border-color);
   border-left: 1px solid var(--border-color);
   color: var(--text-main);
+  position: sticky;
+  top: 0;
+  z-index: 5;
 }
 
 .time-header-cell {
-  background: var(--bg-input);
-  padding: 0.65rem 0.5rem;
+  background: var(--bg-surface);
+  padding: 0.7rem 0.5rem;
   text-align: center;
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
   color: var(--text-muted);
   border-bottom: 1px solid var(--border-color);
+  position: sticky;
+  top: 0;
+  z-index: 5;
 }
 
 .time-labels-column {
-  background: var(--bg-input);
+  background: var(--bg-surface);
   border-right: 1px solid var(--border-color);
   position: relative;
   box-sizing: border-box;
@@ -98,89 +142,188 @@
   left: 0;
   right: 0;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--primary);
+  padding-top: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
   border-top: 1px solid var(--border-color);
   box-sizing: border-box;
-  background: rgba(99, 102, 241, 0.03);
+}
+
+.time-fixed-row:first-child {
+  border-top: none;
 }
 
 .time-slot-line {
-  border-bottom: 1px solid var(--border-color);
+  border-top: 1px solid var(--border-color);
   box-sizing: border-box;
+  pointer-events: none;
 }
 
 .day-column-body {
   border-left: 1px solid var(--border-color);
   position: relative;
   box-sizing: border-box;
+  background: var(--bg-card);
 }
 
-/* Bloques de Clase con Estética Refinada */
+/* ==========================================================================
+   ASIGNACIÓN DE PALETA ARMÓNICA POR ÍNDICE DE CURSO (ADAPTABLE LIGHT / DARK)
+   ========================================================================== */
+[data-color-idx="0"] {
+  --course-bg: var(--course-0-bg);
+  --course-border: var(--course-0-border);
+  --course-accent: var(--course-0-accent);
+  --course-text: var(--course-0-text);
+}
+
+[data-color-idx="1"] {
+  --course-bg: var(--course-1-bg);
+  --course-border: var(--course-1-border);
+  --course-accent: var(--course-1-accent);
+  --course-text: var(--course-1-text);
+}
+
+[data-color-idx="2"] {
+  --course-bg: var(--course-2-bg);
+  --course-border: var(--course-2-border);
+  --course-accent: var(--course-2-accent);
+  --course-text: var(--course-2-text);
+}
+
+[data-color-idx="3"] {
+  --course-bg: var(--course-3-bg);
+  --course-border: var(--course-3-border);
+  --course-accent: var(--course-3-accent);
+  --course-text: var(--course-3-text);
+}
+
+[data-color-idx="4"] {
+  --course-bg: var(--course-4-bg);
+  --course-border: var(--course-4-border);
+  --course-accent: var(--course-4-accent);
+  --course-text: var(--course-4-text);
+}
+
+[data-color-idx="5"] {
+  --course-bg: var(--course-5-bg);
+  --course-border: var(--course-5-border);
+  --course-accent: var(--course-5-accent);
+  --course-text: var(--course-5-text);
+}
+
+[data-color-idx="6"] {
+  --course-bg: var(--course-6-bg);
+  --course-border: var(--course-6-border);
+  --course-accent: var(--course-6-accent);
+  --course-text: var(--course-6-text);
+}
+
+[data-color-idx="7"] {
+  --course-bg: var(--course-7-bg);
+  --course-border: var(--course-7-border);
+  --course-accent: var(--course-7-accent);
+  --course-text: var(--course-7-text);
+}
+
+/* Bloques de Clase en la Cuadrícula */
 .event-block {
   position: absolute;
-  left: 3px;
-  right: 3px;
+  left: 4px;
+  right: 4px;
   border-radius: 7px;
-  padding: 0.35rem 0.5rem;
-  font-size: 0.76rem;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  padding: 0.42rem 0.55rem;
+  font-size: 0.75rem;
+  background-color: var(--course-bg, var(--primary-soft));
+  border: 1px solid var(--course-border, var(--primary-border));
+  color: var(--course-text, var(--text-main));
   overflow: hidden;
   z-index: 2;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
+  gap: 0.16rem;
   box-sizing: border-box;
   cursor: pointer;
-  border-left-width: 4px;
-  border-left-style: solid;
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    border-color var(--transition-fast),
+    filter var(--transition-fast);
 }
 
-.event-block:hover, .event-block:focus {
-  z-index: 10;
-  transform: scale(1.025);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+.event-block:hover,
+.event-block:focus-visible {
+  z-index: 12;
+  transform: translateY(-1px) scale(1.015);
+  border-color: var(--course-accent, var(--primary));
+  box-shadow: var(--shadow-hover);
+  outline: none;
+}
+
+.event-header-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.event-accent-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--course-accent, var(--primary));
+  flex-shrink: 0;
 }
 
 .event-title {
+  font-family: var(--font-heading);
   font-weight: 700;
-  line-height: 1.15;
+  font-size: 0.77rem;
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   letter-spacing: -0.01em;
 }
 
-.event-section, .event-time {
+.event-section {
   font-size: 0.7rem;
-  opacity: 0.92;
+  font-weight: 500;
+  opacity: 0.88;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Modo Light para Bloques de Horario */
-[data-theme="light"] .event-block {
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-  border-width: 1px;
-  border-left-width: 4px;
-  border-style: solid;
+.event-time {
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.78;
+  margin-top: auto;
 }
 
-/* Agenda View (Lista Diaria Móvil) */
+/* ==========================================================================
+   VISTA DE AGENDA DIARIA (MÓVIL / LISTA)
+   ========================================================================== */
 .agenda-view-container {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  margin-top: 0.85rem;
+  margin-top: 0.75rem;
 }
 
 .agenda-day-card {
-  background: var(--bg-input);
+  background: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  padding: 1.15rem;
+  padding: 1rem 1.15rem;
 }
 
 .agenda-day-header {
@@ -188,53 +331,71 @@
   align-items: center;
   justify-content: space-between;
   margin-bottom: 0.75rem;
-  padding-bottom: 0.45rem;
+  padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--border-color);
 }
 
 .agenda-day-header h3 {
-  font-size: 1.05rem;
-  color: var(--primary);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-main);
 }
 
 .agenda-event-list {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.55rem;
 }
 
 .agenda-event-item {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-left: 4px solid var(--primary);
   border-radius: var(--radius-sm);
-  padding: 0.75rem 0.95rem;
+  padding: 0.78rem 0.95rem;
   display: flex;
-  gap: 0.85rem;
+  gap: 0.9rem;
   align-items: center;
   cursor: pointer;
-  transition: transform var(--transition-fast), border-color var(--transition-fast);
+  transition:
+    transform var(--transition-fast),
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
 }
 
 .agenda-event-item:hover {
   transform: translateY(-1px);
-  border-color: var(--border-hover);
+  border-color: var(--course-accent, var(--primary));
+  background: var(--bg-hover);
+}
+
+.agenda-event-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--course-accent, var(--primary));
+  flex-shrink: 0;
 }
 
 .agenda-event-time {
-  font-size: 0.82rem;
-  font-weight: 700;
-  min-width: 100px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 112px;
   color: var(--text-main);
+  flex-shrink: 0;
 }
 
 .agenda-event-body {
   flex: 1;
+  min-width: 0;
 }
 
 .agenda-event-title {
+  font-family: var(--font-heading);
   font-size: 0.92rem;
-  font-weight: 700;
+  font-weight: 600;
+  color: var(--text-main);
   margin-bottom: 0.15rem;
 }
 

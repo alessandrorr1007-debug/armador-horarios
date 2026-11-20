@@ -27,10 +27,10 @@ export function renderTimetableGrid(gridElement, currentSolution, coursesData, p
   const PX_PER_MIN = preset.pxPerMin;
   const totalHeightPx = TOTAL_MIN * PX_PER_MIN;
 
-  // Mapa de colores refinados por código de curso
-  const courseColorMap = {};
+  // Índice de paleta armónica por código de curso (adaptable a tema claro/oscuro vía CSS)
+  const courseColorIdxMap = {};
   coursesData.forEach((c, idx) => {
-    courseColorMap[c.codigo] = COURSE_COLORS[idx % COURSE_COLORS.length];
+    courseColorIdxMap[c.codigo] = idx % COURSE_COLORS.length;
   });
 
   const selection = currentSolution.selection || [];
@@ -41,7 +41,7 @@ export function renderTimetableGrid(gridElement, currentSolution, coursesData, p
   const activeDaysList = hasSunday ? DAYS : DAYS.slice(0, 6);
   const numDays = activeDaysList.length;
 
-  gridElement.style.gridTemplateColumns = `85px repeat(${numDays}, minmax(130px, 1fr))`;
+  gridElement.style.gridTemplateColumns = `88px repeat(${numDays}, minmax(132px, 1fr))`;
 
   // 1. Esquina superior "Hora"
   const cornerCell = document.createElement('div');
@@ -89,7 +89,8 @@ export function renderTimetableGrid(gridElement, currentSolution, coursesData, p
     dayCol.style.height = `${totalHeightPx}px`;
 
     // Líneas divisorias horizontales
-    preset.rows.forEach((row) => {
+    preset.rows.forEach((row, rIdx) => {
+      if (rIdx === 0) return;
       const topPx = (row.startMin - BASE_MIN) * PX_PER_MIN;
       const line = document.createElement('div');
       line.className = 'time-slot-line';
@@ -97,7 +98,6 @@ export function renderTimetableGrid(gridElement, currentSolution, coursesData, p
       line.style.top = `${topPx}px`;
       line.style.left = '0';
       line.style.right = '0';
-      line.style.borderTop = '1px solid var(--border-color)';
       dayCol.appendChild(line);
     });
 
@@ -109,19 +109,13 @@ export function renderTimetableGrid(gridElement, currentSolution, coursesData, p
           const durationMin = Math.max(15, slot.endMin - slot.startMin);
           const heightPx = durationMin * PX_PER_MIN;
 
-          const colorInfo = courseColorMap[item.courseId] || {
-            bg: '#232c45',
-            border: '#42537f',
-            text: '#f1f5f9'
-          };
+          const colorIdx = courseColorIdxMap[item.courseId] ?? 0;
 
           const eventBlock = document.createElement('div');
           eventBlock.className = 'event-block';
-          eventBlock.style.backgroundColor = colorInfo.bg;
-          eventBlock.style.borderLeftColor = colorInfo.border || colorInfo.bg;
-          eventBlock.style.color = colorInfo.text;
-          eventBlock.style.top = `${topPx}px`;
-          eventBlock.style.height = `${Math.max(24, heightPx - 1)}px`;
+          eventBlock.setAttribute('data-color-idx', String(colorIdx));
+          eventBlock.style.top = `${topPx + 2}px`;
+          eventBlock.style.height = `${Math.max(26, heightPx - 4)}px`;
           eventBlock.tabIndex = 0; // Foco accesible
 
           const timeLabel = `${formatTime(slot.startMin)} - ${formatTime(slot.endMin)}`;
@@ -144,9 +138,19 @@ export function renderTimetableGrid(gridElement, currentSolution, coursesData, p
           });
 
           // Estructura DOM segura sin innerHTML
+          const headerRow = document.createElement('div');
+          headerRow.className = 'event-header-row';
+
+          const accentDot = document.createElement('span');
+          accentDot.className = 'event-accent-dot';
+          accentDot.setAttribute('aria-hidden', 'true');
+
           const titleSpan = document.createElement('span');
           titleSpan.className = 'event-title';
           titleSpan.textContent = item.courseName;
+
+          headerRow.appendChild(accentDot);
+          headerRow.appendChild(titleSpan);
 
           const secSpan = document.createElement('span');
           secSpan.className = 'event-section';
@@ -156,7 +160,7 @@ export function renderTimetableGrid(gridElement, currentSolution, coursesData, p
           timeSpan.className = 'event-time';
           timeSpan.textContent = timeLabel;
 
-          eventBlock.appendChild(titleSpan);
+          eventBlock.appendChild(headerRow);
           eventBlock.appendChild(secSpan);
           eventBlock.appendChild(timeSpan);
 
@@ -181,9 +185,9 @@ export function renderAgendaView(containerElement, currentSolution, coursesData)
   containerElement.innerHTML = '';
   containerElement.className = 'agenda-view-container';
 
-  const courseColorMap = {};
+  const courseColorIdxMap = {};
   coursesData.forEach((c, idx) => {
-    courseColorMap[c.codigo] = COURSE_COLORS[idx % COURSE_COLORS.length];
+    courseColorIdxMap[c.codigo] = idx % COURSE_COLORS.length;
   });
 
   const selection = currentSolution.selection || [];
@@ -196,11 +200,7 @@ export function renderAgendaView(containerElement, currentSolution, coursesData)
       daysEvents[slot.day].push({
         slot,
         course: item,
-        color: courseColorMap[item.courseId] || {
-          bg: '#232c45',
-          border: '#42537f',
-          text: '#f1f5f9'
-        }
+        colorIdx: courseColorIdxMap[item.courseId] ?? 0
       });
     });
   });
@@ -223,7 +223,7 @@ export function renderAgendaView(containerElement, currentSolution, coursesData)
     dayTitle.textContent = DAYS[dayIdx];
 
     const countBadge = document.createElement('span');
-    countBadge.className = 'badge-status badge-open badge-sm';
+    countBadge.className = 'badge-status badge-sm';
     countBadge.textContent = `${events.length} clase${events.length === 1 ? '' : 's'}`;
 
     dayHeader.appendChild(dayTitle);
@@ -233,10 +233,10 @@ export function renderAgendaView(containerElement, currentSolution, coursesData)
     const list = document.createElement('div');
     list.className = 'agenda-event-list';
 
-    events.forEach(({ slot, course, color }) => {
+    events.forEach(({ slot, course, colorIdx }) => {
       const itemEl = document.createElement('div');
       itemEl.className = 'agenda-event-item';
-      itemEl.style.borderLeftColor = color.border || color.bg;
+      itemEl.setAttribute('data-color-idx', String(colorIdx));
       itemEl.tabIndex = 0;
       itemEl.title = 'Haz clic para ver detalles de la clase';
 
@@ -249,6 +249,10 @@ export function renderAgendaView(containerElement, currentSolution, coursesData)
           showClassDetailModal(course, slot, DAYS[dayIdx]);
         }
       });
+
+      const swatch = document.createElement('span');
+      swatch.className = 'agenda-event-swatch';
+      swatch.setAttribute('aria-hidden', 'true');
 
       const timeCol = document.createElement('div');
       timeCol.className = 'agenda-event-time';
@@ -268,6 +272,7 @@ export function renderAgendaView(containerElement, currentSolution, coursesData)
       bodyCol.appendChild(title);
       bodyCol.appendChild(meta);
 
+      itemEl.appendChild(swatch);
       itemEl.appendChild(timeCol);
       itemEl.appendChild(bodyCol);
       list.appendChild(itemEl);

@@ -2,7 +2,9 @@
    RESET, BASE, TIPOGRAFÍA Y ACCESIBILIDAD GENERAL
    ========================================================================== */
 
-* {
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
@@ -11,18 +13,25 @@
 html {
   font-size: 16px;
   scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 body {
   font-family: var(--font-primary);
   background-color: var(--bg-main);
   color: var(--text-main);
-  line-height: 1.6;
+  line-height: 1.55;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  transition: background-color 0.25s ease, color 0.25s ease;
-  letter-spacing: -0.01em;
+  transition: background-color 0.2s ease, color 0.2s ease;
+  letter-spacing: 0.005em;
+}
+
+[data-theme="light"] body {
+  letter-spacing: -0.008em;
 }
 
 /* Enlace Saltar al contenido (WCAG 2.1 AA) */
@@ -32,12 +41,13 @@ body {
   left: 1rem;
   background: var(--primary);
   color: #ffffff;
-  padding: 0.75rem 1.25rem;
+  padding: 0.65rem 1.15rem;
   border-radius: var(--radius-sm);
   z-index: 9999;
-  font-weight: 700;
+  font-weight: 600;
+  font-size: 0.875rem;
   text-decoration: none;
-  box-shadow: 0 4px 14px var(--primary-glow);
+  box-shadow: var(--shadow-card);
 }
 
 .skip-link:focus {
@@ -46,8 +56,8 @@ body {
 
 /* Foco accesible visible para teclado */
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .container {
@@ -57,26 +67,50 @@ body {
   padding: 0 1.5rem;
 }
 
+.main-content {
+  flex: 1;
+  padding-top: 1.5rem;
+  padding-bottom: 3rem;
+}
+
 /* Tipografía Refinada */
-h1, h2, h3, h4 {
+h1,
+h2,
+h3,
+h4 {
   font-family: var(--font-heading);
   color: var(--text-main);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.025em;
+  line-height: 1.25;
+  text-wrap: balance;
 }
 
+p {
+  color: var(--text-muted);
+}
+
+.text-muted {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+.text-center {
+  text-align: center;
+}
+
+/* Acento de marca sobrio en azul (sin degradados estridentes) */
 .gradient-text {
-  background: linear-gradient(135deg, #818cf8 0%, #a5b4fc 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--primary-text);
+  font-weight: 700;
 }
 
-[data-theme="light"] .gradient-text {
-  background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+/* Números tabulares para métricas, horarios y contadores */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
+/* Utilidades de accesibilidad */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -89,9 +123,30 @@ h1, h2, h3, h4 {
   border: 0;
 }
 
+/* Scrollbar minimalista */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-hover);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
+
 /* Reducción de movimiento según preferencia del usuario */
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
+  *,
+  ::before,
+  ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

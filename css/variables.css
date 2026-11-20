@@ -1,65 +1,225 @@
 /* ==========================================================================
-   VARIABLES, TOKENS DE DISEÑO Y PALETAS REFINADAS (DARK / LIGHT) - WCAG AA
+   VARIABLES, TOKENS DE DISEÑO Y PALETAS 75 / 15 / 10 (DARK / LIGHT) - WCAG AA
+   Modo Claro:  75% Blanco · 15% Negro · 10% Azul
+   Modo Oscuro: 75% Negro  · 15% Blanco · 10% Azul
    ========================================================================== */
 
 :root {
-  --font-primary: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  /* Tipografía (2 + 1: Display + Body + Monospace Tabular) */
   --font-heading: 'Outfit', system-ui, -apple-system, sans-serif;
+  --font-primary: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Paleta Dark Refinada (Obsidian / Slate / Indigo) */
-  --bg-main: #0c0f17;
-  --bg-card: #131926;
-  --bg-input: #182030;
-  --border-color: rgba(255, 255, 255, 0.09);
-  --border-hover: rgba(255, 255, 255, 0.18);
+  /* ========================================================================
+     MODO OSCURO (POR DEFECTO): 75% Negro · 15% Blanco · 10% Azul
+     ======================================================================== */
+  /* 75% Negro — Lienzo obsidiana y superficies neutras elevadas */
+  --bg-main: #07080a;
+  --bg-card: #0e1014;
+  --bg-surface: #15181f;
+  --bg-input: #0a0c10;
+  --bg-hover: #1c202a;
+  --bg-header: rgba(7, 8, 10, 0.84);
 
+  /* Bordes sutiles de 1px */
+  --border-color: rgba(255, 255, 255, 0.085);
+  --border-hover: rgba(255, 255, 255, 0.16);
+  --border-strong: rgba(255, 255, 255, 0.22);
+
+  /* 15% Blanco — Jerarquía tipográfica de alto contraste (WCAG AA+) */
   --text-main: #f8fafc;
-  --text-muted: #94a3b8; /* Contraste >= 4.5:1 contra #131926 */
-  --text-inverse: #0f172a;
+  --text-secondary: #d1d5db;
+  --text-muted: #939aa8;
+  --text-inverse: #09090b;
+  --ink-solid: #f8fafc;
+  --ink-solid-hover: #ffffff;
+  --ink-solid-text: #09090b;
 
-  /* Primario: Índigo Sobrio y Elegante */
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
-  --primary-glow: rgba(79, 70, 229, 0.22);
+  /* 10% Azul — Acento SaaS sobrio y preciso */
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --primary-soft: rgba(59, 130, 246, 0.12);
+  --primary-border: rgba(59, 130, 246, 0.32);
+  --primary-text: #60a5fa;
+  --primary-glow: rgba(59, 130, 246, 0.24);
+  --accent: #3b82f6;
 
-  --accent: #6366f1;
-  --success: #10b981;
-  --success-bg: rgba(16, 185, 129, 0.12);
+  /* Estados semánticos sobrios (siempre acompañados de texto/icono) */
+  --success: #22c55e;
+  --success-text: #4ade80;
+  --success-bg: rgba(34, 197, 94, 0.11);
+  --success-border: rgba(34, 197, 94, 0.28);
+
   --warning: #f59e0b;
-  --warning-bg: rgba(245, 158, 11, 0.12);
-  --danger: #f43f5e;
-  --danger-bg: rgba(244, 63, 94, 0.12);
+  --warning-text: #fbbf24;
+  --warning-bg: rgba(245, 158, 11, 0.11);
+  --warning-border: rgba(245, 158, 11, 0.3);
 
+  --danger: #f43f5e;
+  --danger-text: #fb7185;
+  --danger-bg: rgba(244, 63, 94, 0.11);
+  --danger-border: rgba(244, 63, 94, 0.28);
+
+  /* Radios y Escala Espacial */
+  --radius-xs: 6px;
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 18px;
-  --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.35), 0 2px 6px -1px rgba(0, 0, 0, 0.2);
-  --shadow-glow: 0 0 24px -4px var(--primary-glow);
-  --transition-fast: 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  --radius-lg: 16px;
+
+  /* Sombras refinadas de un solo nivel */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45), 0 8px 24px -12px rgba(0, 0, 0, 0.55);
+  --shadow-hover: 0 10px 28px -10px rgba(0, 0, 0, 0.65);
+  --shadow-modal: 0 24px 56px -12px rgba(0, 0, 0, 0.78);
+  --shadow-glow: 0 0 0 3px var(--primary-glow);
+
+  /* Curvas de microinteracción (<= 200ms) */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast: 0.16s var(--ease-out);
+  --transition-base: 0.22s var(--ease-out);
+
+  /* ========================================================================
+     PALETA ARMÓNICA DE CURSOS PARA CUADRÍCULA (MODO OSCURO)
+     8 tonos equilibrados, legibles (WCAG AA) y coherentes con el sistema
+     ======================================================================== */
+  --course-0-bg: rgba(59, 130, 246, 0.16);
+  --course-0-border: rgba(59, 130, 246, 0.38);
+  --course-0-accent: #60a5fa;
+  --course-0-text: #eff6ff;
+
+  --course-1-bg: rgba(14, 165, 233, 0.15);
+  --course-1-border: rgba(14, 165, 233, 0.36);
+  --course-1-accent: #38bdf8;
+  --course-1-text: #f0f9ff;
+
+  --course-2-bg: rgba(16, 185, 129, 0.14);
+  --course-2-border: rgba(16, 185, 129, 0.34);
+  --course-2-accent: #34d399;
+  --course-2-text: #ecfdf5;
+
+  --course-3-bg: rgba(99, 102, 241, 0.17);
+  --course-3-border: rgba(99, 102, 241, 0.38);
+  --course-3-accent: #818cf8;
+  --course-3-text: #eef2ff;
+
+  --course-4-bg: rgba(245, 158, 11, 0.14);
+  --course-4-border: rgba(245, 158, 11, 0.34);
+  --course-4-accent: #fbbf24;
+  --course-4-text: #fffbeb;
+
+  --course-5-bg: rgba(20, 184, 166, 0.15);
+  --course-5-border: rgba(20, 184, 166, 0.35);
+  --course-5-accent: #2dd4bf;
+  --course-5-text: #f0fdfa;
+
+  --course-6-bg: rgba(244, 63, 94, 0.14);
+  --course-6-border: rgba(244, 63, 94, 0.34);
+  --course-6-accent: #fb7185;
+  --course-6-text: #fff1f2;
+
+  --course-7-bg: rgba(148, 163, 184, 0.15);
+  --course-7-border: rgba(148, 163, 184, 0.34);
+  --course-7-accent: #cbd5e1;
+  --course-7-text: #f8fafc;
 }
 
+/* ==========================================================================
+   MODO CLARO: 75% Blanco · 15% Negro · 10% Azul
+   ========================================================================== */
 [data-theme="light"] {
-  --bg-main: #f8fafc;
+  /* 75% Blanco — Lienzo blanco limpio y superficies nítidas */
+  --bg-main: #fafafa;
   --bg-card: #ffffff;
-  --bg-input: #f1f5f9;
-  --border-color: #e2e8f0;
-  --border-hover: #cbd5e1;
+  --bg-surface: #f4f5f7;
+  --bg-input: #ffffff;
+  --bg-hover: #f1f3f5;
+  --bg-header: rgba(255, 255, 255, 0.88);
 
-  --text-main: #0f172a;
-  --text-muted: #64748b; /* Contraste >= 4.5:1 contra #ffffff */
+  /* Bordes sutiles neutros */
+  --border-color: #e5e7eb;
+  --border-hover: #d1d5db;
+  --border-strong: #9ca3af;
+
+  /* 15% Negro — Contraste editorial nítido */
+  --text-main: #09090b;
+  --text-secondary: #27272a;
+  --text-muted: #52525b;
   --text-inverse: #ffffff;
+  --ink-solid: #09090b;
+  --ink-solid-hover: #18181b;
+  --ink-solid-text: #ffffff;
 
-  --primary: #4338ca;
-  --primary-hover: #3730a3;
-  --primary-glow: rgba(67, 56, 202, 0.15);
+  /* 10% Azul — Acento SaaS azul cobalto */
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-soft: #eff6ff;
+  --primary-border: #bfdbfe;
+  --primary-text: #1d4ed8;
+  --primary-glow: rgba(37, 99, 235, 0.16);
+  --accent: #2563eb;
 
-  --accent: #4f46e5;
-  --success: #059669;
-  --success-bg: rgba(5, 150, 105, 0.1);
+  /* Estados semánticos sobrios */
+  --success: #16a34a;
+  --success-text: #15803d;
+  --success-bg: #f0fdf4;
+  --success-border: #bbf7d0;
+
   --warning: #d97706;
-  --warning-bg: rgba(217, 119, 6, 0.1);
-  --danger: #e11d48;
-  --danger-bg: rgba(225, 29, 72, 0.1);
+  --warning-text: #b45309;
+  --warning-bg: #fffbeb;
+  --warning-border: #fde68a;
 
-  --shadow-card: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 1px 3px 0 rgba(15, 23, 42, 0.04);
+  --danger: #dc2626;
+  --danger-text: #b91c1c;
+  --danger-bg: #fef2f2;
+  --danger-border: #fecaca;
+
+  /* Sombras ligeras de alta precisión */
+  --shadow-xs: 0 1px 2px rgba(9, 9, 11, 0.04);
+  --shadow-card: 0 1px 2px rgba(9, 9, 11, 0.04), 0 6px 20px -10px rgba(9, 9, 11, 0.07);
+  --shadow-hover: 0 10px 24px -10px rgba(9, 9, 11, 0.12);
+  --shadow-modal: 0 24px 48px -12px rgba(9, 9, 11, 0.18);
+
+  /* ========================================================================
+     PALETA ARMÓNICA DE CURSOS PARA CUADRÍCULA (MODO CLARO)
+     ======================================================================== */
+  --course-0-bg: #eff6ff;
+  --course-0-border: #bfdbfe;
+  --course-0-accent: #2563eb;
+  --course-0-text: #1e3a8a;
+
+  --course-1-bg: #f0f9ff;
+  --course-1-border: #bae6fd;
+  --course-1-accent: #0284c7;
+  --course-1-text: #0c4a6e;
+
+  --course-2-bg: #ecfdf5;
+  --course-2-border: #a7f3d0;
+  --course-2-accent: #059669;
+  --course-2-text: #064e3b;
+
+  --course-3-bg: #eef2ff;
+  --course-3-border: #c7d2fe;
+  --course-3-accent: #4f46e5;
+  --course-3-text: #312e81;
+
+  --course-4-bg: #fffbeb;
+  --course-4-border: #fde68a;
+  --course-4-accent: #d97706;
+  --course-4-text: #78350f;
+
+  --course-5-bg: #f0fdfa;
+  --course-5-border: #99f6e4;
+  --course-5-accent: #0d9488;
+  --course-5-text: #134e4a;
+
+  --course-6-bg: #fff1f2;
+  --course-6-border: #fecdd3;
+  --course-6-accent: #e11d48;
+  --course-6-text: #881337;
+
+  --course-7-bg: #f4f5f7;
+  --course-7-border: #d4d4d8;
+  --course-7-accent: #3f3f46;
+  --course-7-text: #18181b;
 }

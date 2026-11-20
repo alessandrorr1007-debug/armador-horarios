@@ -270,9 +270,17 @@ export function goToStep(stepNumber) {
     card.style.display = 'none';
   });
 
-  document.querySelectorAll('.step-item').forEach((item) => {
-    item.classList.remove('active');
+  document.querySelectorAll('.step-item').forEach((item, idx) => {
+    const itemStep = idx + 1;
+    item.classList.remove('active', 'completed');
     item.removeAttribute('aria-current');
+    if (itemStep < stepNumber) {
+      item.classList.add('completed');
+    }
+  });
+
+  document.querySelectorAll('.step-line').forEach((line, idx) => {
+    line.classList.toggle('completed', idx + 1 < stepNumber);
   });
 
   const activeSection = document.getElementById(`step-${stepNumber}-section`);
@@ -427,6 +435,7 @@ export function renderStep2Editor() {
       chipHeader.className = 'section-chip-header';
 
       const chipLeft = document.createElement('div');
+      chipLeft.className = 'section-chip-meta';
       const secCodeBadge = document.createElement('span');
       secCodeBadge.className = 'section-code-badge';
       secCodeBadge.textContent = `Sec ${sec.secc || '01'} (NRC ${sec.nrc || 'N/A'})`;
@@ -669,10 +678,10 @@ export function renderStep3Results() {
       const dot = document.createElement('span');
       dot.className = 'legend-dot';
 
-      // Encontrar color
+      // Sincronizar color con la cuadrícula adaptable a tema claro/oscuro
       const cIdx = coursesData.findIndex((c) => c.codigo === item.courseId);
-      const color = cIdx !== -1 ? ['#4f46e5', '#059669', '#d97706', '#7c3aed', '#0891b2', '#dc2626', '#ea580c', '#be185d'][cIdx % 8] : '#4f46e5';
-      dot.style.background = color;
+      const colorIdx = cIdx !== -1 ? cIdx % 8 : 0;
+      dot.setAttribute('data-color-idx', String(colorIdx));
 
       const label = document.createElement('span');
       label.innerHTML = `<strong>${escape(item.courseName)}</strong> (${escape(item.sectionCode)})`;
@@ -910,13 +919,25 @@ export function initUiEventListeners() {
     });
   });
 
-  // Navegación interactiva por pasos en el tracker superior
-  document.getElementById('step-nav-1')?.addEventListener('click', () => goToStep(1));
-  document.getElementById('step-nav-2')?.addEventListener('click', () => {
+  // Navegación interactiva por pasos en el tracker superior (clic y teclado)
+  const bindStepNav = (id, handler) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('click', handler);
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handler();
+      }
+    });
+  };
+
+  bindStepNav('step-nav-1', () => goToStep(1));
+  bindStepNav('step-nav-2', () => {
     if (store.getState().coursesData.length > 0) goToStep(2);
     else showToast('Primero pega tus cursos en el Paso 1.', 'info');
   });
-  document.getElementById('step-nav-3')?.addEventListener('click', () => {
+  bindStepNav('step-nav-3', () => {
     if (store.getState().generatedSolutions.length > 0) goToStep(3);
     else showToast('Primero genera tu horario en el Paso 2.', 'info');
   });
