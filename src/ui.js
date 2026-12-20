@@ -611,7 +611,6 @@ function renderScheduleChoices(solutions, selected, courses, favorites) {
       const week = ['Lu','Ma','Mi','Ju','Vi','Sá','Do'].map((label, i) =>
         `<span class="${days.has(i) ? 'has-class' : ''}" aria-hidden="true">${label}</span>`
       ).join('');
-      const conflict = sol.hasUnavailabilityConflict;
       const gap = sol.totalDeadTimeMin;
       const sections = sol.selection.map(item => item.sectionCode).filter(Boolean).join(' · ');
       const active = index === current;
@@ -623,7 +622,6 @@ function renderScheduleChoices(solutions, selected, courses, favorites) {
         <span>${days.size} ${days.size === 1 ? 'día' : 'días'} de clase</span>
         <span>${count(index)} de ${courses.length} cursos · ${sol.totalCredits ?? 0} créditos</span>
         <span class="choice-week">${week}<span class="sr-only">Días de clase: ${[...days].sort().map(i => ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'][i]).join(', ')}</span></span>
-        ${conflict ? '<span class="choice-warning">Revisa la restricción horaria</span>' : ''}
         <span class="choice-detail">${missing.length ? 'Sin ' + escape(missing.join(', ')) : 'Todos los cursos'}</span>
         ${sections ? `<span class="choice-sections">Secciones: ${escape(sections)}</span>` : ''}
       </button>`;
@@ -767,7 +765,7 @@ export function renderStep3Results() {
  * Ejecuta el solver en un Web Worker (o fallback sincrónico) evitando congelar la interfaz.
  */
 export function executeSolver() {
-  const { coursesData, activeCreditLimit, unavailabilityBlocks, workOptimizationActive, sortBy } =
+  const { coursesData, activeCreditLimit, sortBy } =
     store.getState();
 
   if (coursesData.length === 0) {
@@ -786,9 +784,8 @@ export function executeSolver() {
   const solverPayload = {
     courses: coursesData,
     creditLimit: activeCreditLimit,
-    unavailabilityBlocks: workOptimizationActive ? unavailabilityBlocks : [],
+    unavailabilityBlocks: [],
     solverOptions: {
-      workOptimizationActive,
       sortBy
     }
   };
@@ -1106,32 +1103,6 @@ export function initUiEventListeners() {
 
   // 6. Botón de Generar Horario
   document.getElementById('btn-generate-schedule')?.addEventListener('click', executeSolver);
-
-  // 7. Modo Optimización para Trabajo y Configuración de Indisponibilidad
-  const btnWorkOpt = document.getElementById('btn-optimize-compact');
-  btnWorkOpt?.addEventListener('click', () => {
-    const current = store.getState().workOptimizationActive;
-    store.setState({ workOptimizationActive: !current });
-    syncWorkOptButton();
-
-    const { generatedSolutions } = store.getState();
-    if (generatedSolutions.length > 0) {
-      executeSolver();
-    }
-  });
-
-  function syncWorkOptButton() {
-    if (!btnWorkOpt) return;
-    const { workOptimizationActive } = store.getState();
-    if (workOptimizationActive) {
-      btnWorkOpt.classList.add('active');
-      btnWorkOpt.innerHTML = '<i class="ri-check-double-line"></i> Restricción Laboral Activa';
-    } else {
-      btnWorkOpt.classList.remove('active');
-      btnWorkOpt.innerHTML = '<i class="ri-briefcase-4-line"></i> Aplicar Restricción Laboral';
-    }
-  }
-  syncWorkOptButton();
 
   // 8. Exportación PNG (Diferido)
   document.getElementById('btn-export-image')?.addEventListener('click', async () => {

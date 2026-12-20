@@ -2,7 +2,6 @@
  * @fileoverview Store centralizado reactivo con suscripción de eventos y persistencia automática.
  */
 
-import { DEFAULT_UNAVAILABILITY_PRESETS } from './config.js';
 import { saveSession } from './storage.js';
 import { debounce } from './utils.js';
 
@@ -19,8 +18,6 @@ class AppStore {
       activeSolutionIndex: 0,
       favoriteSolutions: new Set(),
       activeCreditLimit: 0,
-      workOptimizationActive: true,
-      unavailabilityBlocks: [...DEFAULT_UNAVAILABILITY_PRESETS],
       theme: 'dark',
       currentStep: 1,
       gridPreset: 'upao',
@@ -77,9 +74,6 @@ class AppStore {
     this.setState({
       coursesData: savedState.coursesData || [],
       activeCreditLimit: savedState.activeCreditLimit || 0,
-      workOptimizationActive: savedState.workOptimizationActive ?? true,
-      unavailabilityBlocks:
-        savedState.unavailabilityBlocks || [...DEFAULT_UNAVAILABILITY_PRESETS],
       theme: savedState.theme || 'dark',
       currentStep: savedState.currentStep || 1,
       gridPreset: savedState.gridPreset || 'upao',
@@ -101,8 +95,6 @@ class AppStore {
       activeSolutionIndex: 0,
       favoriteSolutions: new Set(),
       activeCreditLimit: 0,
-      workOptimizationActive: true,
-      unavailabilityBlocks: [...DEFAULT_UNAVAILABILITY_PRESETS],
       currentStep: 1,
       gridPreset: 'upao',
       viewMode: 'grid',

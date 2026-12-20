@@ -1196,7 +1196,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   9. PASO 3: RESUMEN DE CRÉDITOS, RESTRICCIÓN LABORAL, OPCIONES Y MÉTRICAS
+   9. PASO 3: RESUMEN DE CRÉDITOS, OPCIONES Y MÉTRICAS
    -------------------------------------------------------------------------- */
 .credit-summary {
   background: var(--bg-surface);
@@ -1224,47 +1224,6 @@
   font-size: 0.8rem;
   color: var(--text-muted);
   margin-top: 0.25rem;
-}
-
-/* Barra de Optimización Laboral (Sobria: Blanco/Negro/Azul, sin violetas) */
-.work-optimization-bar {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 0.95rem 1.2rem;
-  margin-bottom: 1.15rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.work-opt-info {
-  flex: 1;
-  min-width: 240px;
-}
-
-.work-opt-info h4 {
-  font-family: var(--font-heading);
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--text-main);
-  margin-bottom: 0.2rem;
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.work-opt-info h4 i {
-  color: var(--primary-text);
-}
-
-.work-opt-info p {
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  margin: 0;
-  line-height: 1.45;
 }
 
 .btn-accent {

@@ -2,14 +2,12 @@
  * @fileoverview Manejo seguro de persistencia en localStorage y exportación/importación JSON.
  */
 
-import { APP_CONFIG, DEFAULT_UNAVAILABILITY_PRESETS } from './config.js';
+import { APP_CONFIG } from './config.js';
 
 /**
  * @typedef {Object} SessionState
  * @property {Array} coursesData - Lista de cursos cargados.
  * @property {number} activeCreditLimit - Límite de créditos configurado.
- * @property {boolean} workOptimizationActive - Estado del modo trabajo.
- * @property {Array} unavailabilityBlocks - Bloques de indisponibilidad personalizados.
  * @property {'dark'|'light'} theme - Tema visual.
  * @property {number} currentStep - Paso actual (1, 2 o 3).
  * @property {'upao'|'hourly'} gridPreset - Preset de cuadrícula.
@@ -33,9 +31,6 @@ export function saveSession(state) {
       state: {
         coursesData: state.coursesData || [],
         activeCreditLimit: state.activeCreditLimit || 0,
-        workOptimizationActive: state.workOptimizationActive ?? true,
-        unavailabilityBlocks:
-          state.unavailabilityBlocks || DEFAULT_UNAVAILABILITY_PRESETS,
         theme: state.theme || 'dark',
         currentStep: state.currentStep || 1,
         gridPreset: state.gridPreset || 'upao',
@@ -74,15 +69,9 @@ export function loadSession() {
       savedState.coursesData = [];
     }
 
-    if (!Array.isArray(savedState.unavailabilityBlocks)) {
-      savedState.unavailabilityBlocks = DEFAULT_UNAVAILABILITY_PRESETS;
-    }
-
     return {
       coursesData: savedState.coursesData,
       activeCreditLimit: Number(savedState.activeCreditLimit) || 0,
-      workOptimizationActive: savedState.workOptimizationActive ?? true,
-      unavailabilityBlocks: savedState.unavailabilityBlocks,
       theme: savedState.theme === 'light' ? 'light' : 'dark',
       currentStep: Number(savedState.currentStep) || 1,
       gridPreset: savedState.gridPreset === 'hourly' ? 'hourly' : 'upao',
@@ -130,8 +119,6 @@ export function exportSessionJson(state) {
     state: {
       coursesData: state.coursesData || [],
       activeCreditLimit: state.activeCreditLimit || 0,
-      workOptimizationActive: state.workOptimizationActive ?? true,
-      unavailabilityBlocks: state.unavailabilityBlocks || DEFAULT_UNAVAILABILITY_PRESETS,
       theme: state.theme || 'dark',
       gridPreset: state.gridPreset || 'upao',
       sortBy: state.sortBy || 'deadTime'
@@ -197,10 +184,6 @@ export function importSessionJson(file) {
         resolve({
           coursesData: validCourses,
           activeCreditLimit: Number(importedState.activeCreditLimit) || 0,
-          workOptimizationActive: importedState.workOptimizationActive ?? true,
-          unavailabilityBlocks: Array.isArray(importedState.unavailabilityBlocks)
-            ? importedState.unavailabilityBlocks
-            : DEFAULT_UNAVAILABILITY_PRESETS,
           theme: importedState.theme === 'light' ? 'light' : 'dark',
           currentStep: 2, // Tras importar llevamos al paso 2
           gridPreset: importedState.gridPreset === 'hourly' ? 'hourly' : 'upao',

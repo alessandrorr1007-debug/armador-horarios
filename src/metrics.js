@@ -20,7 +20,6 @@
  * @property {number} totalWeeklyHours - Horas semanales totales de clase.
  * @property {number} activeDaysCount - Número de días distintos con clase.
  * @property {boolean} hasUnavailabilityConflict - Si colisiona con algún bloque de indisponibilidad activo.
- * @property {boolean} saturdayWorkConflict - Flag de compatibilidad previa para sábado laboral.
  * @property {string[]} conflictReasons - Nombres de los bloques con los que colisiona.
  * @property {number} efficiencyPct - Índice de compactación en porcentaje (0-100%).
  */
@@ -36,7 +35,6 @@ export function calculateSolutionMetrics(selection, unavailabilityBlocks = []) {
   let totalDeadTimeMin = 0;
   const activeDays = new Set();
   let hasUnavailabilityConflict = false;
-  let saturdayWorkConflict = false;
   const conflictReasons = [];
 
   const activeBlocks = (unavailabilityBlocks || []).filter((b) => b.active !== false);
@@ -52,11 +50,6 @@ export function calculateSolutionMetrics(selection, unavailabilityBlocks = []) {
       totalWeeklyMin += duration;
       activeDays.add(slot.day);
       dayClassesMap[slot.day].push({ start: slot.startMin, end: slot.endMin });
-
-      // Verificación de compatibilidad con bloque sábado histórico (< 15:30)
-      if (slot.day === 5 && slot.startMin < 930) {
-        saturdayWorkConflict = true;
-      }
 
       // Verificación de bloques de indisponibilidad parametrizados
       activeBlocks.forEach((block) => {
@@ -92,7 +85,7 @@ export function calculateSolutionMetrics(selection, unavailabilityBlocks = []) {
   const activeDaysCount = activeDays.size;
 
   let score = 1000000;
-  if (hasUnavailabilityConflict || saturdayWorkConflict) {
+  if (hasUnavailabilityConflict) {
     score -= 500000;
   }
   score -= totalDeadTimeMin * 100;
@@ -110,7 +103,6 @@ export function calculateSolutionMetrics(selection, unavailabilityBlocks = []) {
     totalWeeklyHours,
     activeDaysCount,
     hasUnavailabilityConflict,
-    saturdayWorkConflict,
     conflictReasons,
     efficiencyPct
   };

@@ -2,7 +2,7 @@
  * @fileoverview Service Worker para soporte Offline y PWA de Armador de Horarios.
  */
 
-const CACHE_NAME = 'armador-horarios-cache-v6';
+const CACHE_NAME = 'armador-horarios-cache-v7';
 
 const STATIC_ASSETS = [
   './',

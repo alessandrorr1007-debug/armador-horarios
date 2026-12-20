@@ -96,41 +96,6 @@ export const GRID_PRESETS = {
   }
 };
 
-export const DEFAULT_UNAVAILABILITY_PRESETS = [
-  {
-    id: 'preset_saturday_work',
-    name: 'Trabajo sábado hasta 15:30',
-    days: [5], // Sábado
-    startMin: 420, // 07:00 AM
-    endMin: 930, // 03:30 PM (930 minutos)
-    active: true
-  },
-  {
-    id: 'preset_weekday_mornings',
-    name: 'Mañanas libres (Lun-Vie 07:00 - 12:00)',
-    days: [0, 1, 2, 3, 4],
-    startMin: 420,
-    endMin: 720,
-    active: false
-  },
-  {
-    id: 'preset_weekday_afternoons',
-    name: 'Tardes libres (Lun-Vie 14:00 - 18:00)',
-    days: [0, 1, 2, 3, 4],
-    startMin: 840,
-    endMin: 1080,
-    active: false
-  },
-  {
-    id: 'preset_weekday_nights',
-    name: 'Noches libres (Lun-Vie 19:00 - 22:00)',
-    days: [0, 1, 2, 3, 4],
-    startMin: 1140,
-    endMin: 1320,
-    active: false
-  }
-];
-
 export const APP_CONFIG = {
   MAX_INPUT_TEXT_LENGTH: 500000, // 500 KB
   MAX_SOLUTIONS_LIMIT: 50,

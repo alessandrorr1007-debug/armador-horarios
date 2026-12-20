@@ -128,10 +128,10 @@
   .btn-success:hover:not(:disabled) { background:#076357; color:white; }
   .btn-primary:hover:not(:disabled),.btn-accent:hover:not(:disabled) { background:#1048b5; color:#fff; }
   :is(button,input,select,textarea,[role=button]):focus-visible { outline:3px solid var(--primary-text); outline-offset:3px; }
-  .session-toolbar,.credit-limit-bar,.work-optimization-bar,.solutions-bar,.restore-banner {
+  .session-toolbar,.credit-limit-bar,.solutions-bar,.restore-banner {
     border-radius:15px; padding:16px 18px; gap:14px; flex-wrap:wrap;
   }
-  .credit-limit-bar,.work-optimization-bar { background:var(--primary-soft); border:1px solid var(--primary-border); }
+  .credit-limit-bar { background:var(--primary-soft); border:1px solid var(--primary-border); }
   .credit-limit-input,.search-input,.select-input { border-radius:10px; min-height:42px; }
   .course-edit-card { background:var(--bg-card); border-radius:17px; box-shadow:var(--shadow-xs); }
   .course-card-header { gap:12px; flex-wrap:wrap; }
@@ -187,7 +187,7 @@
     .btn { white-space:normal; height:auto; text-align:center; }
     .metrics-grid .metric-card { padding:13px; }
     .timetable-wrapper { padding:10px; }
-    .session-toolbar,.credit-limit-bar,.work-optimization-bar,.solutions-bar { padding:13px; }
+    .session-toolbar,.credit-limit-bar,.solutions-bar { padding:13px; }
   }
 }
 
@@ -241,7 +241,6 @@
   .choice-week > span.has-class { background:var(--planner-tint); color:var(--planner-teal); font-weight:800; }
   .choice-detail { border-top:1px solid var(--border-color); padding-top:10px; font-weight:650; }
   .choice-sections { font-size:.76rem; color:var(--text-muted); }
-  .choice-warning { color:var(--warning-text); font-weight:700; }
   @media (max-width:1020px) {
     .choice-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   }

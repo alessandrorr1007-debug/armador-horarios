@@ -56,7 +56,6 @@ export function hasOverlapWithSelection(optionGroup, selectedSections) {
  * @param {Object} a - Solución A.
  * @param {Object} b - Solución B.
  * @param {Object} [options={}] - Parámetros de ordenamiento.
- * @param {boolean} [options.workOptimizationActive=true] - Si prioriza evitar conflictos de indisponibilidad.
  * @param {string} [options.sortBy='deadTime'] - Desempate entre cargas equivalentes.
  * @returns {number}
  */
@@ -66,7 +65,7 @@ export function compareSolutions(a, b, options = {}) {
   const credits = (b.totalCredits || 0) - (a.totalCredits || 0);
   const gaps = a.totalDeadTimeMin - b.totalDeadTimeMin;
   const days = a.activeDaysCount - b.activeDaysCount;
-  const conflict = options.workOptimizationActive === false ? 0 :
+  const conflict =
     Number(Boolean(a.hasUnavailabilityConflict)) - Number(Boolean(b.hasUnavailabilityConflict));
 
   if (options.sortBy === 'credits') return conflict || credits || courses || gaps || days;
@@ -244,7 +243,6 @@ export function solveSchedulesWithLigas(
   const requiredCredits = mandatoryIndices.reduce((sum, i) => sum + courseCreditsList[i], 0);
   const exceedsWarning = useCreditLimit && requiredCredits > creditLimit;
   const budget = useCreditLimit ? Math.max(requiredCredits, creditLimit) : Infinity;
-  const blocks = solverOptions.workOptimizationActive === false ? [] : unavailabilityBlocks;
   // Coste mínimo de añadir k cursos del tramo pendiente, ignorando cruces.
   const costs = order.map((_, pos) => {
     const prices = order.slice(pos).map(i => courseCreditsList[i]).sort((a, b) => a - b);
@@ -261,7 +259,7 @@ export function solveSchedulesWithLigas(
   function consider(totalCredits) {
     if (!included.length) return;
     const candidate = {
-      ...calculateSolutionMetrics(selection, blocks),
+      ...calculateSolutionMetrics(selection, unavailabilityBlocks),
       totalCredits, exceedsWarning, includedCourseIds: included
     };
     let low = 0;
