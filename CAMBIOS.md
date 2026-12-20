@@ -30,7 +30,7 @@ Este documento detalla todas las mejoras técnicas, arquitectónicas, de rendimi
 - **Carga Diferida de `html2canvas` (Lazy Loading):** Se eliminó el script síncrono bloqueante del `<head>` de `index.html`. La función `loadHtml2CanvasLazy()` en [`src/exporter.js`](file:///d:/Proyectos/UPAO%20PROC/Horarios%20S/src/exporter.js) inyecta la librería únicamente cuando el usuario presiona el botón *"Descargar PNG"*, mostrando un spinner de carga y gestionando errores de red.
 - **Optimización de Fuentes Web:** Se incorporó `<link rel="preconnect">` hacia `fonts.googleapis.com` y `fonts.gstatic.com`, añadiendo `display=swap` y limitando los pesos tipográficos a los estrictamente empleados (`Outfit: 600, 700, 800` y `Plus Jakarta Sans: 500, 600, 700`).
 - **Prevención de Re-renders y Debounce:** Los inputs de filtrado y cálculo aplican la utilidad `debounce()` para evitar llamadas repetitivas.
-- **Web Worker para el Solver:** Se implementó [`src/solver.worker.js`](file:///d:/Proyectos/UPAO%20PROC/Horarios%20S/src/solver.worker.js), que ejecuta el backtracking en un hilo secundario sin congelar la interfaz de usuario, permitiendo cancelar o controlar el tiempo máximo de búsqueda (`SOLVER_TIMEOUT_MS: 8000`) y número máximo de soluciones (`MAX_SOLUTIONS_LIMIT: 50`).
+- **Búsqueda de horarios** — El [Web Worker](src/solver.worker.js) ejecuta la búsqueda sin límite de tiempo. Se conservan las 50 mejores opciones y se descartan las ramas que no pueden entrar en esa lista.
 
 ### Sección 4: Arquitectura y Calidad de Código
 - **Modularización ES Modules (`/src`):**

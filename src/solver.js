@@ -84,7 +84,7 @@ export function compareSolutions(a, b, options = {}) {
  * @param {Array<Object>} courses - Lista de cursos con sus secciones.
  * @param {number} [creditLimit=0] - Límite de créditos (0 = sin límite).
  * @param {Array<Object>} [unavailabilityBlocks=[]] - Bloques de indisponibilidad.
- * @param {Object} [solverOptions={}] - Opciones de timeout y límites.
+ * @param {Object} [solverOptions={}] - Criterio de orden y cantidad de resultados a conservar.
  * @returns {Array<Object>|{error: string, courses: string[]}}
  */
 export function solveSchedulesWithLigas(
@@ -94,11 +94,7 @@ export function solveSchedulesWithLigas(
   solverOptions = {}
 ) {
   const useCreditLimit = creditLimit > 0;
-  const startTime = Date.now();
-  const maxTimeout = solverOptions.timeoutMs || APP_CONFIG.SOLVER_TIMEOUT_MS;
   const maxSolutions = solverOptions.maxSolutions || APP_CONFIG.MAX_SOLUTIONS_LIMIT;
-
-  const isTimedOut = () => Date.now() - startTime > maxTimeout;
 
   const courseCreditsList = [];
   const courseOptionsList = courses.map((course, idx) => {
@@ -260,7 +256,6 @@ export function solveSchedulesWithLigas(
   const best = [];
   const selection = [];
   const included = [];
-  let truncated = false;
 
   // El límite restringe los resultados guardados, no las combinaciones examinadas.
   function consider(totalCredits) {
@@ -284,10 +279,6 @@ export function solveSchedulesWithLigas(
   }
 
   function search(pos, credits) {
-    if (isTimedOut()) {
-      truncated = true;
-      return;
-    }
     // Un curso puede incluir varias secciones ligadas, pero solo cuenta una vez.
     if (best.length === maxSolutions && solverOptions.sortBy !== 'credits') {
       const needed = best[best.length - 1].includedCourseIds.length - included.length;
@@ -304,7 +295,6 @@ export function solveSchedulesWithLigas(
     const nextCredits = credits + courseCreditsList[idx];
     if (nextCredits <= budget) {
       for (const group of courseOptionsList[idx]) {
-        if (truncated) return;
         if (hasOverlapWithSelection(group, selection)) continue;
         selection.push(...group);
         included.push(idx);
@@ -313,14 +303,12 @@ export function solveSchedulesWithLigas(
         selection.length -= group.length;
       }
     }
-    if (!truncated && !courses[idx].obligatorio) search(pos + 1, credits);
+    if (!courses[idx].obligatorio) search(pos + 1, credits);
   }
 
   search(0, 0);
-  if (truncated && !best.length) return { error: 'timeout' };
   if (!best.length && hasMandatory) {
     return { error: 'mandatory_conflict', courses: mandatoryIndices.map(i => courses[i].codigo) };
   }
-  if (truncated) best[0].searchTruncated = true;
   return best;
 }

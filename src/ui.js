@@ -799,10 +799,6 @@ export function executeSolver() {
       btnGenerate.innerHTML = originalText;
     }
 
-    if (solutions?.error === 'timeout') {
-      showToast('Se agotó el tiempo de búsqueda. Reduce las secciones y vuelve a intentar.', 'warning');
-      return;
-    }
     if (solutions && solutions.error) {
       const errorAlert = document.getElementById('mandatory-error-alert');
       const errorText = document.getElementById('mandatory-error-text');
@@ -830,11 +826,7 @@ export function executeSolver() {
 
       renderStep3Results();
       goToStep(3);
-      if (solutions[0].searchTruncated) {
-        showToast('Tiempo agotado. Se muestran las mejores opciones encontradas hasta ahora.', 'warning');
-      } else {
-        showToast(`Horarios disponibles: ${solutions.length}.`, 'success');
-      }
+      showToast(`Búsqueda completa. Horarios disponibles: ${solutions.length}.`, 'success');
     } else {
       diagnoseAndShowConflicts();
     }
