@@ -86,7 +86,18 @@ export function compareSolutions(a, b, options = {}) {
  * @param {Object} [solverOptions={}] - Criterio de orden y cantidad de resultados a conservar.
  * @returns {Array<Object>|{error: string, courses: string[]}}
  */
-export function solveSchedulesWithLigas(
+export function solveSchedulesWithLigas(...args) {
+  const search = scheduleSearch(...args);
+  let step = search.next();
+  while (!step.done) {
+    args[3]?.onProgress?.(step.value);
+    step = search.next();
+  }
+  return step.value;
+}
+
+// El navegador también puede avanzar por tandas si no dispone de Web Workers.
+export function* scheduleSearch(
   courses,
   creditLimit = 0,
   unavailabilityBlocks = [],
@@ -258,6 +269,7 @@ export function solveSchedulesWithLigas(
   // El límite restringe los resultados guardados, no las combinaciones examinadas.
   function consider(totalCredits) {
     if (!included.length) return;
+    evaluated++;
     const candidate = {
       ...calculateSolutionMetrics(selection, unavailabilityBlocks),
       totalCredits, exceedsWarning, includedCourseIds: included
@@ -276,7 +288,17 @@ export function solveSchedulesWithLigas(
     if (best.length > maxSolutions) best.pop();
   }
 
-  function search(pos, credits) {
+  // Cada rama ocupa una fracción del espacio de búsqueda. Al podarla se
+  // avanza hasta la siguiente, sin sumar horarios que nunca se evaluaron.
+  let evaluated = 0;
+  let visits = 0;
+  let nextUpdate = Date.now() + 100;
+  yield { percent: 0, evaluated };
+  function* search(pos, credits, start, width) {
+    if (++visits % 256 === 0 && Date.now() >= nextUpdate) {
+      yield { percent: Math.min(99, Math.floor(start * 100)), evaluated };
+      nextUpdate = Date.now() + 100;
+    }
     // Un curso puede incluir varias secciones ligadas, pero solo cuenta una vez.
     if (best.length === maxSolutions && solverOptions.sortBy !== 'credits') {
       const needed = best[best.length - 1].includedCourseIds.length - included.length;
@@ -291,20 +313,26 @@ export function solveSchedulesWithLigas(
 
     const idx = order[pos];
     const nextCredits = credits + courseCreditsList[idx];
+    const options = courseOptionsList[idx];
+    const part = width / (options.length + (courses[idx].obligatorio ? 0 : 1));
     if (nextCredits <= budget) {
-      for (const group of courseOptionsList[idx]) {
+      for (let i = 0; i < options.length; i++) {
+        const group = options[i];
         if (hasOverlapWithSelection(group, selection)) continue;
         selection.push(...group);
         included.push(idx);
-        search(pos + 1, nextCredits);
+        yield* search(pos + 1, nextCredits, start + i * part, part);
         included.pop();
         selection.length -= group.length;
       }
     }
-    if (!courses[idx].obligatorio) search(pos + 1, credits);
+    if (!courses[idx].obligatorio) {
+      yield* search(pos + 1, credits, start + options.length * part, part);
+    }
   }
 
-  search(0, 0);
+  yield* search(0, 0, 0, 1);
+  yield { percent: 100, evaluated };
   if (!best.length && hasMandatory) {
     return { error: 'mandatory_conflict', courses: mandatoryIndices.map(i => courses[i].codigo) };
   }

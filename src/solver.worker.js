@@ -14,7 +14,10 @@ self.onmessage = function (e) {
         courses,
         creditLimit,
         unavailabilityBlocks,
-        solverOptions
+        {
+          ...solverOptions,
+          onProgress: progress => self.postMessage({ type: 'PROGRESS', progress })
+        }
       );
       self.postMessage({ type: 'SUCCESS', result });
     } catch (err) {

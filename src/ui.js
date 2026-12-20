@@ -5,13 +5,13 @@
 import { store } from './store.js';
 import { SAMPLE_UPAO_TEXT } from './config.js';
 import { parseScheduleTextWithDiagnostics } from './parser.js';
-import { solveSchedulesWithLigas } from './solver.js';
+import { scheduleSearch } from './solver.js';
 import { renderTimetableGrid, renderAgendaView } from './grid.js';
 import { exportToPng, exportToIcs, printTimetable } from './exporter.js';
 import { exportSessionJson, importSessionJson } from './storage.js';
 import { copyToClipboard } from './utils.js';
 
-let solverWorker = null;
+
 
 /**
  * Muestra una notificación tipo Toast accesible en la esquina inferior.
@@ -762,10 +762,10 @@ export function renderStep3Results() {
 }
 
 /**
- * Ejecuta el solver en un Web Worker (o fallback sincrónico) evitando congelar la interfaz.
+ * Ejecuta el solver en un Web Worker o por tandas evitando congelar la interfaz.
  */
-export function executeSolver() {
-  const { coursesData, activeCreditLimit, sortBy } =
+export function executeSolver({ sortBy = store.getState().sortBy } = {}) {
+  const { coursesData, activeCreditLimit } =
     store.getState();
 
   if (coursesData.length === 0) {
@@ -774,12 +774,42 @@ export function executeSolver() {
   }
 
   const btnGenerate = document.getElementById('btn-generate-schedule');
-  const originalText = btnGenerate ? btnGenerate.innerHTML : '';
+  const dialog = document.getElementById('search-dialog');
+  if (dialog.open) return;
+  const bar = document.getElementById('search-progress');
+  const label = document.getElementById('search-percent');
+  const count = document.getElementById('search-count');
+  const format = new Intl.NumberFormat('es-PE');
+  let worker = null;
+  let stopped = false;
+  let evaluated = 0;
 
-  if (btnGenerate) {
-    btnGenerate.disabled = true;
-    btnGenerate.innerHTML = '<span class="spinner"></span> Optimizando combinaciones...';
+  function update({ percent, evaluated: total }) {
+    evaluated = total;
+    bar.value = percent;
+    label.textContent = percent + ' %';
+    count.textContent = format.format(total);
   }
+
+  function stop() {
+    stopped = true;
+    worker?.terminate();
+    if (btnGenerate) btnGenerate.disabled = false;
+    const select = document.getElementById('sort-by-select');
+    if (select) select.value = store.getState().sortBy;
+    dialog.close();
+    dialog.oncancel = null;
+    document.getElementById('search-cancel').onclick = null;
+  }
+
+  if (btnGenerate) btnGenerate.disabled = true;
+  update({ percent: 0, evaluated: 0 });
+  dialog.oncancel = event => {
+    event.preventDefault();
+    stop();
+  };
+  document.getElementById('search-cancel').onclick = stop;
+  dialog.showModal();
 
   const solverPayload = {
     courses: coursesData,
@@ -791,10 +821,9 @@ export function executeSolver() {
   };
 
   const handleSuccess = (solutions) => {
-    if (btnGenerate) {
-      btnGenerate.disabled = false;
-      btnGenerate.innerHTML = originalText;
-    }
+    if (stopped) return;
+    if (solutions?.length) store.setState({ sortBy });
+    stop();
 
     if (solutions && solutions.error) {
       const errorAlert = document.getElementById('mandatory-error-alert');
@@ -823,64 +852,48 @@ export function executeSolver() {
 
       renderStep3Results();
       goToStep(3);
-      showToast(`Búsqueda completa. Horarios disponibles: ${solutions.length}.`, 'success');
+      showToast(`Combinaciones analizadas: ${format.format(evaluated)} · Horarios disponibles: ${solutions.length}.`, 'success');
     } else {
       diagnoseAndShowConflicts();
     }
   };
 
-  // Intentar ejecutar con Web Worker
-  if (typeof Worker !== 'undefined') {
-    try {
-      if (solverWorker) solverWorker.terminate();
-      solverWorker = new Worker(new URL('./solver.worker.js', import.meta.url), {
-        type: 'module'
-      });
-
-      solverWorker.onmessage = (e) => {
-        const { type, result, error } = e.data || {};
-        if (type === 'SUCCESS') {
-          handleSuccess(result);
-        } else {
-          console.warn('Worker error, fallback sincrónico:', error);
-          const syncResult = solveSchedulesWithLigas(
-            solverPayload.courses,
-            solverPayload.creditLimit,
-            solverPayload.unavailabilityBlocks,
-            solverPayload.solverOptions
-          );
-          handleSuccess(syncResult);
-        }
-      };
-
-      solverWorker.onerror = () => {
-        // Fallback sincrónico en caso de fallo de worker (CORS o sandbox)
-        const syncResult = solveSchedulesWithLigas(
-          solverPayload.courses,
-          solverPayload.creditLimit,
-          solverPayload.unavailabilityBlocks,
-          solverPayload.solverOptions
-        );
-        handleSuccess(syncResult);
-      };
-
-      solverWorker.postMessage({ type: 'SOLVE', payload: solverPayload });
-      return;
-    } catch {
-      // Fallback sincrónico
+  function runLocally() {
+    worker?.terminate();
+    worker = null;
+    const search = scheduleSearch(coursesData, activeCreditLimit, [], solverPayload.solverOptions);
+    function advance() {
+      if (stopped) return;
+      try {
+        const step = search.next();
+        if (step.done) return handleSuccess(step.value);
+        update(step.value);
+        setTimeout(advance, 0);
+      } catch (error) {
+        stop();
+        console.error(error);
+        showToast('No se pudo generar el horario.', 'error');
+      }
     }
+    setTimeout(advance, 0);
   }
 
-  // Fallback sincrónico si no hay soporte de Web Worker
-  setTimeout(() => {
-    const syncResult = solveSchedulesWithLigas(
-      solverPayload.courses,
-      solverPayload.creditLimit,
-      solverPayload.unavailabilityBlocks,
-      solverPayload.solverOptions
-    );
-    handleSuccess(syncResult);
-  }, 20);
+  if (typeof Worker === 'undefined') return runLocally();
+  try {
+    worker = new Worker(new URL('./solver.worker.js', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }) => {
+      if (stopped || !worker) return;
+      if (data.type === 'PROGRESS') update(data.progress);
+      else if (data.type === 'SUCCESS') handleSuccess(data.result);
+      else runLocally();
+    };
+    worker.onerror = () => {
+      if (!stopped && worker) runLocally();
+    };
+    worker.postMessage({ type: 'SOLVE', payload: solverPayload });
+  } catch {
+    runLocally();
+  }
 }
 
 function diagnoseAndShowConflicts() {
@@ -1203,8 +1216,7 @@ export function initUiEventListeners() {
   if (sortBySelect) {
     sortBySelect.value = store.getState().sortBy;
     sortBySelect.addEventListener('change', (e) => {
-      store.setState({ sortBy: e.target.value });
-      executeSolver();
+      executeSolver({ sortBy: e.target.value });
     });
   }
 

@@ -440,6 +440,18 @@ LUN 07:00 AM - 08:50 AM Aula A101 Docente: JUAN PEREZ"></textarea>
 
   </main>
 
+  <dialog id="search-dialog" aria-labelledby="search-title" aria-describedby="search-help">
+    <div class="search-heading">
+      <h2 id="search-title">Generando tu horario</h2>
+      <strong id="search-percent">0 %</strong>
+    </div>
+    <progress id="search-progress" max="100" aria-label="Avance de la búsqueda"></progress>
+    <strong id="search-count">0</strong>
+    <span>Combinaciones analizadas</span>
+    <p id="search-help">El avance incluye las opciones descartadas. El contador solo suma los horarios evaluados.</p>
+    <button type="button" class="btn btn-secondary" id="search-cancel">Cancelar búsqueda</button>
+  </dialog>
+
   <!-- Script Modular (Punto de Entrada ES Module) -->
   <script type="module" src="src/main.js"></script>
 </body>
