@@ -142,10 +142,13 @@
        ========================================================================== -->
     <section class="step-card" id="step-1-section" aria-labelledby="step-1-title">
       <div class="card-header">
+        <div class="planner-art" aria-hidden="true">
+          <div class="planner-sheet"><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
         <div class="card-header-copy">
-          <span class="step-kicker">Paso 1 de 3 · Importación</span>
-          <h2 id="step-1-title">Cargar horarios desde tu portal UPAO</h2>
-          <p>Copia y pega la tabla de cursos directamente desde el portal académico. Puedes ingresar varios cursos en un solo bloque o añadirlos uno por uno para acumularlos.</p>
+          <span class="step-kicker">Paso 1 de 3 · Portal académico</span>
+          <h2 id="step-1-title">Importa tus cursos</h2>
+          <p>Pega la tabla de horarios del portal UPAO. Puedes agregar varios cursos a la vez o uno por uno.</p>
         </div>
       </div>
 
@@ -159,25 +162,27 @@
       </div>
 
       <!-- Main Text Input Area -->
+      <div class="import-layout">
+      <div class="import-editor">
       <div class="form-group">
         <div class="form-label-row">
           <label for="text-input" class="form-label">
-            Texto copiado de la tabla de cursos
+            Tabla de horarios
           </label>
           <button type="button" id="btn-load-sample" class="btn btn-secondary btn-small" title="Carga un conjunto de cursos de ejemplo de la UPAO">
-            <i class="ri-file-copy-2-line" aria-hidden="true"></i> Cargar datos de prueba UPAO
+            <i class="ri-file-copy-2-line" aria-hidden="true"></i> Usar ejemplo
           </button>
         </div>
 
         <div class="textarea-frame">
-          <textarea id="text-input" class="text-area" rows="11" placeholder="Ejemplo:
+          <textarea id="text-input" class="text-area" rows="9" placeholder="Ejemplo:
 MAT-101 - (CALC1) CALCULO I
 NRC: 1234  SECC: 01  CRED: 4  CAPA: 35  REGI: 20
 LUN 07:00 AM - 08:50 AM Aula A101 Docente: JUAN PEREZ"></textarea>
         </div>
 
         <div class="form-helper-row">
-          <span>Soporta múltiples secciones, cupos abiertos/cerrados y ligas de teoría y práctica.</span>
+          <span>Incluye los NRC, las secciones y los horarios de teoría y práctica.</span>
           <span class="kbd-hint">Atajo: <kbd class="kbd-key">Ctrl</kbd> + <kbd class="kbd-key">Enter</kbd> para procesar</span>
         </div>
       </div>
@@ -192,17 +197,18 @@ LUN 07:00 AM - 08:50 AM Aula A101 Docente: JUAN PEREZ"></textarea>
           </button>
         </div>
         <button id="btn-process-input" class="btn btn-primary btn-large">
-          <i class="ri-add-circle-line" aria-hidden="true"></i> Procesar y agregar curso
+          <i class="ri-add-circle-line" aria-hidden="true"></i> Agregar cursos
         </button>
       </div>
 
-      <!-- Guía rápida minimalista -->
-      <div class="quick-guide-strip" aria-label="Cómo funciona">
+      </div>
+      <aside class="quick-guide-strip" aria-label="Cómo funciona">
+        <div class="guide-heading"><i class="ri-calendar-schedule-line" aria-hidden="true"></i><h3>Guía rápida</h3></div>
         <div class="quick-guide-item">
           <span class="quick-guide-num">01</span>
           <div>
             <strong>Copia del portal</strong>
-            <span>Selecciona las filas de horarios en tu portal UPAO y pégalas arriba.</span>
+            <span>Selecciona las filas completas, desde el nombre del curso hasta el último bloque de clase.</span>
           </div>
         </div>
         <div class="quick-guide-item">
@@ -216,9 +222,10 @@ LUN 07:00 AM - 08:50 AM Aula A101 Docente: JUAN PEREZ"></textarea>
           <span class="quick-guide-num">03</span>
           <div>
             <strong>Elige tu mejor horario</strong>
-            <span>Compara combinaciones sin cruces, copia los NRCs o exporta a PNG y calendario.</span>
+            <span>Compara opciones sin cruces. Copia los NRC o exporta tu horario como imagen o calendario.</span>
           </div>
         </div>
+      </aside>
       </div>
     </section>
 
@@ -229,8 +236,8 @@ LUN 07:00 AM - 08:50 AM Aula A101 Docente: JUAN PEREZ"></textarea>
     <section class="step-card" id="step-2-section" style="display: none;" aria-labelledby="step-2-title">
       <div class="card-header flex-header">
         <div class="card-header-copy">
-          <span class="step-kicker">Paso 2 de 3 · Configuración</span>
-          <h2 id="step-2-title">Cursos y secciones registradas</h2>
+          <span class="step-kicker">Paso 2 de 3 · Preferencias</span>
+          <h2 id="step-2-title">Configura tus secciones</h2>
           <p>Confirma los datos importados. Las secciones marcadas como <span class="badge-status badge-closed badge-sm">CERRADO</span> o desmarcadas se omitirán al generar combinaciones.</p>
         </div>
         <div class="step-2-toolbar">
@@ -297,8 +304,8 @@ LUN 07:00 AM - 08:50 AM Aula A101 Docente: JUAN PEREZ"></textarea>
     <section class="step-card" id="step-3-section" style="display: none;" aria-labelledby="step-3-title">
       <div class="card-header flex-header">
         <div class="card-header-copy">
-          <span class="step-kicker">Paso 3 de 3 · Resultado</span>
-          <h2 id="step-3-title">Horario optimizado</h2>
+          <span class="step-kicker">Paso 3 de 3 · Plan semanal</span>
+          <h2 id="step-3-title">Tu horario optimizado</h2>
           <p id="schedule-summary-text">Combinaciones evaluadas respetando ligas de teoría y práctica sin colisiones horarias.</p>
         </div>
         <div class="schedule-actions">
