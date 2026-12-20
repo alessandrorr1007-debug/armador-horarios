@@ -564,6 +564,98 @@ export function updateCourseCountBadges() {
   }
 }
 
+function durationLabel(minutes) {
+  const rounded = Math.round(minutes);
+  const hours = Math.floor(rounded / 60);
+  const rest = rounded % 60;
+  return [hours && hours + ' h', rest && rest + ' min'].filter(Boolean).join(' ') || '0 min';
+}
+
+function renderScheduleChoices(solutions, selected, courses, favorites) {
+  const bar = document.getElementById('solutions-selector-bar');
+  const root = document.getElementById('solutions-pills');
+  if (!bar || !root) return;
+  bar.style.display = 'flex';
+  bar.querySelector('.solutions-sort-wrap').hidden = solutions.length < 2;
+  const size = 4;
+  const indices = solutions.map((_, index) => index);
+  const count = index => solutions[index].includedCourseIds?.length ?? solutions[index].selection.length;
+  const complete = indices.filter(index => count(index) === courses.length);
+  const partial = indices.filter(index => count(index) < courses.length);
+  const current = solutions[selected] ? selected : 0;
+  let page;
+  let filter = 'all';
+  if (root._source === solutions) {
+    filter = root.dataset.filter || 'all';
+  }
+  root._source = solutions;
+
+  const groups = { all: indices, complete, partial };
+  if (!groups[filter].includes(current)) filter = 'all';
+  page = Math.floor(groups[filter].indexOf(current) / size);
+
+  function draw() {
+    const pool = groups[filter];
+    const start = page * size;
+    const visible = pool.slice(start, start + size);
+    const tabs = complete.length && partial.length
+      ? [['all','Todas'],['complete','Con todos los cursos'],['partial','Parciales']].map(([key,label]) =>
+        `<button type="button" data-group="${key}" aria-pressed="${filter === key}">${label} <b>${groups[key].length}</b></button>`
+      ).join('') : '';
+    const cards = visible.map(index => {
+      const sol = solutions[index];
+      const ids = new Set(sol.includedCourseIds || []);
+      const missing = courses.filter((_, i) => !ids.has(i)).map(c => c.codigo);
+      const days = new Set(sol.selection.flatMap(item => (item.slots || []).map(slot => slot.day)));
+      const week = ['Lu','Ma','Mi','Ju','Vi','Sá','Do'].map((label, i) =>
+        `<span class="${days.has(i) ? 'has-class' : ''}" aria-hidden="true">${label}</span>`
+      ).join('');
+      const conflict = sol.hasUnavailabilityConflict;
+      const gap = sol.totalDeadTimeMin;
+      const sections = sol.selection.map(item => item.sectionCode).filter(Boolean).join(' · ');
+      const active = index === current;
+      return `<button type="button" class="sol-pill ${active ? 'active' : ''}" data-choice="${index}" aria-pressed="${active}">
+        <span class="choice-top"><strong>Opción ${index + 1}${favorites.has(index) ? ' ★' : ''}</strong>
+        <i class="${active ? 'ri-checkbox-circle-fill' : 'ri-checkbox-blank-circle-line'}" aria-hidden="true"></i></span>
+        <span class="choice-gap ${gap === 0 ? 'compact' : ''}">${gap ? durationLabel(gap) + ' de huecos' : 'Sin huecos'}</span>
+        <span>${count(index)} de ${courses.length} cursos · ${sol.totalCredits ?? 0} créditos</span>
+        <span class="choice-week">${week}<span class="sr-only">Días de clase: ${[...days].sort().map(i => ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'][i]).join(', ')}</span></span>
+        ${conflict ? '<span class="choice-warning">Revisa la restricción horaria</span>' : ''}
+        <span class="choice-detail">${missing.length ? 'Sin ' + escape(missing.join(', ')) : 'Todos los cursos'}</span>
+        ${sections ? `<span class="choice-sections">Secciones: ${escape(sections)}</span>` : ''}
+      </button>`;
+    }).join('');
+    root.innerHTML = `<div class="choice-filters">${tabs}</div>
+      <div class="choice-grid">${cards}</div>
+      <div class="choice-footer"><span role="status">${start+1}–${start+visible.length} de ${pool.length} · Selección: opción ${current+1}</span>
+      ${pool.length > size ? `<div><button type="button" data-turn="-1" ${!page?'disabled':''}>Anterior</button>
+      <button type="button" data-turn="1" ${start+size >= pool.length?'disabled':''}>Siguiente</button></div>` : ''}</div>`;
+  }
+
+  root.onclick = event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const {group, turn, choice} = button.dataset;
+    if (group) {
+      filter = group;
+      root.dataset.filter = group;
+      page = groups[group].includes(current) ? Math.floor(groups[group].indexOf(current)/size) : 0;
+      draw();
+      root.querySelector('[data-group="' + group + '"]').focus({preventScroll:true});
+    } else if (turn) {
+      page += Number(turn);
+      draw();
+      root.querySelector('[data-choice]').focus({preventScroll:true});
+    } else if (choice !== undefined) {
+      store.setState({activeSolutionIndex:Number(choice)});
+      renderStep3Results();
+      root.querySelector('[data-choice="' + choice + '"]')?.focus({preventScroll:true});
+    }
+  };
+  root.dataset.filter = filter;
+  draw();
+}
+
 /**
  * Renderiza los resultados en el Paso 3 (Selector de Soluciones y Cuadrícula / Agenda).
  */
@@ -582,49 +674,7 @@ export function renderStep3Results() {
 
   const currentSol = generatedSolutions[activeSolutionIndex] || generatedSolutions[0];
 
-  // Píldoras de Solución
-  const solutionsBar = document.getElementById('solutions-selector-bar');
-  const solutionsPills = document.getElementById('solutions-pills');
-
-  if (solutionsBar && solutionsPills) {
-    if (generatedSolutions.length > 1) {
-      solutionsBar.style.display = 'flex';
-      solutionsPills.innerHTML = '';
-
-      generatedSolutions.slice(0, 8).forEach((sol, idx) => {
-        const pill = document.createElement('button');
-        const isActive = idx === activeSolutionIndex;
-        const isFav = favoriteSolutions.has(idx);
-
-        pill.className = `sol-pill ${isActive ? 'active' : ''}`;
-        pill.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-
-        const credText = activeCreditLimit > 0 ? ` · ${sol.totalCredits || 0}cr` : '';
-        const starIcon = isFav ? ' ★' : '';
-
-        let extraText;
-        if (sol.hasUnavailabilityConflict || sol.saturdayWorkConflict) {
-          extraText = `${credText} · Choque horario`;
-        } else if (sol.totalDeadTimeMin === 0) {
-          extraText = `${credText} · 0h huecos`;
-        } else {
-          extraText = `${credText} · ${sol.totalDeadTimeHours.toFixed(1)}h huecos`;
-        }
-
-        const countInc = (sol.includedCourseIds || []).length;
-        pill.textContent = `Opción ${idx + 1} (${countInc} c.)${extraText}${starIcon}`;
-
-        pill.addEventListener('click', () => {
-          store.setState({ activeSolutionIndex: idx });
-          renderStep3Results();
-        });
-
-        solutionsPills.appendChild(pill);
-      });
-    } else {
-      solutionsBar.style.display = 'none';
-    }
-  }
+  renderScheduleChoices(generatedSolutions, activeSolutionIndex, coursesData, favoriteSolutions);
 
   // Métricas
   const totalCursosCargados = coursesData.length;
@@ -637,8 +687,8 @@ export function renderStep3Results() {
   if (metricCourses) {
     metricCourses.textContent = `${totalCursosIncluidos}${activeCreditLimit > 0 ? '/' + totalCursosCargados : ''}`;
   }
-  if (metricHours) metricHours.textContent = `${currentSol.totalWeeklyHours.toFixed(1)}h`;
-  if (metricGaps) metricGaps.textContent = `${currentSol.totalDeadTimeHours.toFixed(1)}h`;
+  if (metricHours) metricHours.textContent = durationLabel(currentSol.totalWeeklyHours * 60);
+  if (metricGaps) metricGaps.textContent = durationLabel(currentSol.totalDeadTimeMin);
   if (metricEff) metricEff.textContent = `${currentSol.efficiencyPct}%`;
 
   // Resumen de créditos
@@ -659,7 +709,7 @@ export function renderStep3Results() {
     const excludedCourses = coursesData.filter((_, idx) => !includedIds.has(idx));
     if (excludedCourses.length > 0) {
       const names = excludedCourses.map((c) => `${c.codigo} (${c.creditosCurso || 0}cr)`).join(', ');
-      creditExcludedText.textContent = `Cursos excluidos para respetar el límite: ${names}`;
+      creditExcludedText.textContent = `Cursos fuera de esta opción: ${names}`;
     } else {
       creditExcludedText.textContent = '';
     }
