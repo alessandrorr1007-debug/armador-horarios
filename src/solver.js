@@ -1,6 +1,6 @@
 /**
  * @fileoverview Motor de resolución combinatoria de horarios con ligas y restricciones de créditos.
- * Implementa el algoritmo de backtracking en 2 fases con preservación estricta de ligas.
+ * Implementa el algoritmo de backtracking con poda con preservación estricta de ligas.
  */
 
 import { DAY_ALIASES, APP_CONFIG } from './config.js';
@@ -57,64 +57,26 @@ export function hasOverlapWithSelection(optionGroup, selectedSections) {
  * @param {Object} b - Solución B.
  * @param {Object} [options={}] - Parámetros de ordenamiento.
  * @param {boolean} [options.workOptimizationActive=true] - Si prioriza evitar conflictos de indisponibilidad.
- * @param {number} [options.activeCreditLimitUsed=0] - Límite de créditos fijado.
- * @param {'deadTime'|'days'|'efficiency'|'credits'} [options.sortBy='deadTime'] - Criterio principal.
+ * @param {string} [options.sortBy='deadTime'] - Desempate entre cargas equivalentes.
  * @returns {number}
  */
 export function compareSolutions(a, b, options = {}) {
-  const {
-    workOptimizationActive = true,
-    activeCreditLimitUsed = 0,
-    sortBy = 'deadTime'
-  } = options;
+  const courses = (b.includedCourseIds?.length ?? b.selection?.length ?? 0)
+    - (a.includedCourseIds?.length ?? a.selection?.length ?? 0);
+  const credits = (b.totalCredits || 0) - (a.totalCredits || 0);
+  const gaps = a.totalDeadTimeMin - b.totalDeadTimeMin;
+  const days = a.activeDaysCount - b.activeDaysCount;
+  const conflict = options.workOptimizationActive === false ? 0 :
+    Number(Boolean(a.hasUnavailabilityConflict)) - Number(Boolean(b.hasUnavailabilityConflict));
 
-  if (workOptimizationActive) {
-    const conflictA = a.hasUnavailabilityConflict || a.saturdayWorkConflict;
-    const conflictB = b.hasUnavailabilityConflict || b.saturdayWorkConflict;
-    if (conflictA !== conflictB) {
-      return conflictA ? 1 : -1;
-    }
+  if (options.sortBy === 'credits') return conflict || credits || courses || gaps || days;
+  if (courses) return courses;
+  if (conflict) return conflict;
+  if (options.sortBy === 'days') return days || gaps || credits;
+  if (options.sortBy === 'efficiency') {
+    return b.efficiencyPct - a.efficiencyPct || gaps || days || credits;
   }
-
-  // Si hay límite de créditos activo, priorizar la combinación más cercana al límite
-  if (activeCreditLimitUsed > 0) {
-    const limit = activeCreditLimitUsed;
-    const gapA = limit - (a.totalCredits || 0);
-    const gapB = limit - (b.totalCredits || 0);
-    if (gapA !== gapB) return gapA - gapB;
-  }
-
-  // Ordenamiento personalizado
-  if (sortBy === 'days') {
-    if (a.activeDaysCount !== b.activeDaysCount) {
-      return a.activeDaysCount - b.activeDaysCount;
-    }
-    return a.totalDeadTimeMin - b.totalDeadTimeMin;
-  }
-
-  if (sortBy === 'efficiency') {
-    if (a.efficiencyPct !== b.efficiencyPct) {
-      return b.efficiencyPct - a.efficiencyPct;
-    }
-    return a.totalDeadTimeMin - b.totalDeadTimeMin;
-  }
-
-  if (sortBy === 'credits') {
-    if (a.totalCredits !== b.totalCredits) {
-      return (b.totalCredits || 0) - (a.totalCredits || 0);
-    }
-    return a.totalDeadTimeMin - b.totalDeadTimeMin;
-  }
-
-  // Criterio por defecto: menor tiempo muerto (huecos)
-  const diffDeadTime = a.totalDeadTimeMin - b.totalDeadTimeMin;
-  if (Math.abs(diffDeadTime) < 30) {
-    if (a.activeDaysCount !== b.activeDaysCount) {
-      return a.activeDaysCount - b.activeDaysCount;
-    }
-  }
-
-  return diffDeadTime;
+  return gaps || days || credits;
 }
 
 /**
@@ -140,7 +102,7 @@ export function solveSchedulesWithLigas(
 
   const courseCreditsList = [];
   const courseOptionsList = courses.map((course, idx) => {
-    courseCreditsList[idx] = course.creditosCurso || 0;
+    courseCreditsList[idx] = Number(course.creditosCurso) || 0;
     const allSections = course.sections;
 
     // Solo se consideran secciones ABIERTAS y marcadas como incluidas
@@ -277,242 +239,88 @@ export function solveSchedulesWithLigas(
     }
   }
 
-  if (!useCreditLimit && !hasMandatory) {
-    const courseWithoutOptions = courseOptionsList.findIndex(
-      (opts) => opts.length === 0
-    );
-    if (courseWithoutOptions !== -1) {
-      return null;
+  // Explorar primero los cursos con menos alternativas reduce los cruces tardíos.
+  const byOptions = (a, b) => courseOptionsList[a].length - courseOptionsList[b].length;
+  const order = [
+    ...mandatoryIndices.sort(byOptions),
+    ...optionalIndices.filter(i => courseOptionsList[i].length).sort(byOptions)
+  ];
+  const requiredCredits = mandatoryIndices.reduce((sum, i) => sum + courseCreditsList[i], 0);
+  const exceedsWarning = useCreditLimit && requiredCredits > creditLimit;
+  const budget = useCreditLimit ? Math.max(requiredCredits, creditLimit) : Infinity;
+  const blocks = solverOptions.workOptimizationActive === false ? [] : unavailabilityBlocks;
+  // Coste mínimo de añadir k cursos del tramo pendiente, ignorando cruces.
+  const costs = order.map((_, pos) => {
+    const prices = order.slice(pos).map(i => courseCreditsList[i]).sort((a, b) => a - b);
+    const prefix = [0];
+    for (const price of prices) prefix.push(prefix[prefix.length - 1] + price);
+    return prefix;
+  });
+  costs.push([0]);
+  const best = [];
+  const selection = [];
+  const included = [];
+  let truncated = false;
+
+  // El límite restringe los resultados guardados, no las combinaciones examinadas.
+  function consider(totalCredits) {
+    if (!included.length) return;
+    const candidate = {
+      ...calculateSolutionMetrics(selection, blocks),
+      totalCredits, exceedsWarning, includedCourseIds: included
+    };
+    let low = 0;
+    let high = best.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (compareSolutions(candidate, best[mid], solverOptions) < 0) high = mid;
+      else low = mid + 1;
     }
+    if (low >= maxSolutions) return;
+    best.splice(low, 0, {
+      ...candidate, selection: [...selection], includedCourseIds: [...included]
+    });
+    if (best.length > maxSolutions) best.pop();
   }
 
-  if (!hasMandatory) {
-    const validSolutions = [];
-
-    function backtrack(
-      courseIndex,
-      currentSelection,
-      currentCredits,
-      includedIndices
-    ) {
-      if (isTimedOut() || validSolutions.length >= maxSolutions) return;
-
-      if (courseIndex === courseOptionsList.length) {
-        if (currentSelection.length === 0) return;
-        if (useCreditLimit && currentCredits > creditLimit) return;
-
-        const metrics = calculateSolutionMetrics(
-          currentSelection,
-          unavailabilityBlocks
-        );
-        validSolutions.push({
-          selection: [...currentSelection],
-          score: metrics.score,
-          totalDeadTimeMin: metrics.totalDeadTimeMin,
-          totalDeadTimeHours: metrics.totalDeadTimeHours,
-          totalWeeklyHours: metrics.totalWeeklyHours,
-          activeDaysCount: metrics.activeDaysCount,
-          hasUnavailabilityConflict: metrics.hasUnavailabilityConflict,
-          saturdayWorkConflict: metrics.saturdayWorkConflict,
-          conflictReasons: metrics.conflictReasons,
-          efficiencyPct: metrics.efficiencyPct,
-          totalCredits: currentCredits,
-          includedCourseIds: [...includedIndices]
-        });
+  function search(pos, credits) {
+    if (isTimedOut()) {
+      truncated = true;
+      return;
+    }
+    // Un curso puede incluir varias secciones ligadas, pero solo cuenta una vez.
+    if (best.length === maxSolutions && solverOptions.sortBy !== 'credits') {
+      const needed = best[best.length - 1].includedCourseIds.length - included.length;
+      if (needed >= costs[pos].length || (needed > 0 && credits + costs[pos][needed] > budget)) {
         return;
       }
-
-      const optionsForCourse = courseOptionsList[courseIndex];
-
-      if (useCreditLimit) {
-        backtrack(
-          courseIndex + 1,
-          currentSelection,
-          currentCredits,
-          includedIndices
-        );
-      }
-
-      if (optionsForCourse.length === 0) return;
-      const courseCreds = courseCreditsList[courseIndex] || 0;
-
-      for (const optionGroup of optionsForCourse) {
-        if (isTimedOut() || validSolutions.length >= maxSolutions) break;
-        if (useCreditLimit && currentCredits + courseCreds > creditLimit) continue;
-        if (!hasOverlapWithSelection(optionGroup, currentSelection)) {
-          optionGroup.forEach((sec) => currentSelection.push(sec));
-          backtrack(
-            courseIndex + 1,
-            currentSelection,
-            currentCredits + courseCreds,
-            [...includedIndices, courseIndex]
-          );
-          optionGroup.forEach(() => currentSelection.pop());
-        }
-      }
     }
-
-    backtrack(0, [], 0, []);
-
-    if (validSolutions.length === 0) return null;
-
-    validSolutions.sort((a, b) =>
-      compareSolutions(a, b, {
-        workOptimizationActive: solverOptions.workOptimizationActive ?? true,
-        activeCreditLimitUsed: creditLimit,
-        sortBy: solverOptions.sortBy || 'deadTime'
-      })
-    );
-    return validSolutions;
-  }
-
-  // --- RESOLUCIÓN EN 2 FASES CON CURSOS OBLIGATORIOS ---
-  const mandatoryCombos = [];
-
-  function backtrackMandatory(
-    idx,
-    currentSelection,
-    currentCredits,
-    includedIndices
-  ) {
-    if (isTimedOut()) return;
-
-    if (idx === mandatoryIndices.length) {
-      if (currentSelection.length === 0) return;
-      mandatoryCombos.push({
-        selection: [...currentSelection],
-        totalCredits: currentCredits,
-        includedIndices: [...includedIndices]
-      });
+    if (pos === order.length) {
+      consider(credits);
       return;
     }
 
-    const courseIdx = mandatoryIndices[idx];
-    const optionsForCourse = courseOptionsList[courseIdx];
-    const courseCreds = courseCreditsList[courseIdx] || 0;
-
-    for (const optionGroup of optionsForCourse) {
-      if (isTimedOut()) break;
-      if (!hasOverlapWithSelection(optionGroup, currentSelection)) {
-        optionGroup.forEach((sec) => currentSelection.push(sec));
-        backtrackMandatory(
-          idx + 1,
-          currentSelection,
-          currentCredits + courseCreds,
-          [...includedIndices, courseIdx]
-        );
-        optionGroup.forEach(() => currentSelection.pop());
+    const idx = order[pos];
+    const nextCredits = credits + courseCreditsList[idx];
+    if (nextCredits <= budget) {
+      for (const group of courseOptionsList[idx]) {
+        if (truncated) return;
+        if (hasOverlapWithSelection(group, selection)) continue;
+        selection.push(...group);
+        included.push(idx);
+        search(pos + 1, nextCredits);
+        included.pop();
+        selection.length -= group.length;
       }
     }
+    if (!truncated && !courses[idx].obligatorio) search(pos + 1, credits);
   }
 
-  backtrackMandatory(0, [], 0, []);
-
-  if (mandatoryCombos.length === 0) {
-    return {
-      error: 'mandatory_conflict',
-      courses: mandatoryIndices.map((i) => courses[i].codigo)
-    };
+  search(0, 0);
+  if (truncated && !best.length) return { error: 'timeout' };
+  if (!best.length && hasMandatory) {
+    return { error: 'mandatory_conflict', courses: mandatoryIndices.map(i => courses[i].codigo) };
   }
-
-  let bestMandatory = mandatoryCombos[0];
-  let bestMandatoryMetrics = calculateSolutionMetrics(
-    bestMandatory.selection,
-    unavailabilityBlocks
-  );
-  for (let i = 1; i < mandatoryCombos.length; i++) {
-    const metrics = calculateSolutionMetrics(
-      mandatoryCombos[i].selection,
-      unavailabilityBlocks
-    );
-    if (metrics.totalDeadTimeMin < bestMandatoryMetrics.totalDeadTimeMin) {
-      bestMandatory = mandatoryCombos[i];
-      bestMandatoryMetrics = metrics;
-    }
-  }
-
-  const mandatoryCredits = bestMandatory.totalCredits;
-  const exceedsWarning = useCreditLimit && mandatoryCredits > creditLimit;
-  const remainingBudget = useCreditLimit
-    ? Math.max(0, creditLimit - mandatoryCredits)
-    : Infinity;
-
-  const validSolutions = [];
-
-  function backtrackOptional(
-    idx,
-    currentSelection,
-    currentCredits,
-    includedIndices
-  ) {
-    if (isTimedOut() || validSolutions.length >= maxSolutions) return;
-
-    if (idx === optionalIndices.length) {
-      const totalCredits = mandatoryCredits + currentCredits;
-      if (useCreditLimit && totalCredits > creditLimit) return;
-
-      const mergedSelection = [...bestMandatory.selection, ...currentSelection];
-      const metrics = calculateSolutionMetrics(
-        mergedSelection,
-        unavailabilityBlocks
-      );
-      validSolutions.push({
-        selection: mergedSelection,
-        score: metrics.score,
-        totalDeadTimeMin: metrics.totalDeadTimeMin,
-        totalDeadTimeHours: metrics.totalDeadTimeHours,
-        totalWeeklyHours: metrics.totalWeeklyHours,
-        activeDaysCount: metrics.activeDaysCount,
-        hasUnavailabilityConflict: metrics.hasUnavailabilityConflict,
-        saturdayWorkConflict: metrics.saturdayWorkConflict,
-        conflictReasons: metrics.conflictReasons,
-        efficiencyPct: metrics.efficiencyPct,
-        totalCredits: totalCredits,
-        includedCourseIds: [...bestMandatory.includedIndices, ...includedIndices],
-        exceedsWarning: exceedsWarning
-      });
-      return;
-    }
-
-    const courseIdx = optionalIndices[idx];
-    const optionsForCourse = courseOptionsList[courseIdx];
-    const courseCreds = courseCreditsList[courseIdx] || 0;
-
-    backtrackOptional(idx + 1, currentSelection, currentCredits, includedIndices);
-
-    if (optionsForCourse.length === 0) return;
-
-    for (const optionGroup of optionsForCourse) {
-      if (isTimedOut() || validSolutions.length >= maxSolutions) break;
-      if (useCreditLimit && currentCredits + courseCreds > remainingBudget) continue;
-      if (
-        !hasOverlapWithSelection(optionGroup, [
-          ...bestMandatory.selection,
-          ...currentSelection
-        ])
-      ) {
-        optionGroup.forEach((sec) => currentSelection.push(sec));
-        backtrackOptional(
-          idx + 1,
-          currentSelection,
-          currentCredits + courseCreds,
-          [...includedIndices, courseIdx]
-        );
-        optionGroup.forEach(() => currentSelection.pop());
-      }
-    }
-  }
-
-  backtrackOptional(0, [], 0, []);
-
-  if (validSolutions.length === 0) return null;
-
-  validSolutions.sort((a, b) =>
-    compareSolutions(a, b, {
-      workOptimizationActive: solverOptions.workOptimizationActive ?? true,
-      activeCreditLimitUsed: creditLimit,
-      sortBy: solverOptions.sortBy || 'deadTime'
-    })
-  );
-  return validSolutions;
+  if (truncated) best[0].searchTruncated = true;
+  return best;
 }

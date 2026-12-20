@@ -577,6 +577,7 @@ function renderScheduleChoices(solutions, selected, courses, favorites) {
   if (!bar || !root) return;
   bar.style.display = 'flex';
   bar.querySelector('.solutions-sort-wrap').hidden = solutions.length < 2;
+  const recommended = store.getState().sortBy === 'deadTime';
   const size = 4;
   const indices = solutions.map((_, index) => index);
   const count = index => solutions[index].includedCourseIds?.length ?? solutions[index].selection.length;
@@ -617,7 +618,9 @@ function renderScheduleChoices(solutions, selected, courses, favorites) {
       return `<button type="button" class="sol-pill ${active ? 'active' : ''}" data-choice="${index}" aria-pressed="${active}">
         <span class="choice-top"><strong>Opción ${index + 1}${favorites.has(index) ? ' ★' : ''}</strong>
         <i class="${active ? 'ri-checkbox-circle-fill' : 'ri-checkbox-blank-circle-line'}" aria-hidden="true"></i></span>
+        ${recommended && index === 0 ? '<span class="choice-recommended">Mejor opción encontrada</span>' : ''}
         <span class="choice-gap ${gap === 0 ? 'compact' : ''}">${gap ? durationLabel(gap) + ' de huecos' : 'Sin huecos'}</span>
+        <span>${days.size} ${days.size === 1 ? 'día' : 'días'} de clase</span>
         <span>${count(index)} de ${courses.length} cursos · ${sol.totalCredits ?? 0} créditos</span>
         <span class="choice-week">${week}<span class="sr-only">Días de clase: ${[...days].sort().map(i => ['lunes','martes','miércoles','jueves','viernes','sábado','domingo'][i]).join(', ')}</span></span>
         ${conflict ? '<span class="choice-warning">Revisa la restricción horaria</span>' : ''}
@@ -796,6 +799,10 @@ export function executeSolver() {
       btnGenerate.innerHTML = originalText;
     }
 
+    if (solutions?.error === 'timeout') {
+      showToast('Se agotó el tiempo de búsqueda. Reduce las secciones y vuelve a intentar.', 'warning');
+      return;
+    }
     if (solutions && solutions.error) {
       const errorAlert = document.getElementById('mandatory-error-alert');
       const errorText = document.getElementById('mandatory-error-text');
@@ -823,7 +830,11 @@ export function executeSolver() {
 
       renderStep3Results();
       goToStep(3);
-      showToast(`¡Horarios generados! Se encontraron ${solutions.length} combinaciones posibles.`, 'success');
+      if (solutions[0].searchTruncated) {
+        showToast('Tiempo agotado. Se muestran las mejores opciones encontradas hasta ahora.', 'warning');
+      } else {
+        showToast(`Horarios disponibles: ${solutions.length}.`, 'success');
+      }
     } else {
       diagnoseAndShowConflicts();
     }

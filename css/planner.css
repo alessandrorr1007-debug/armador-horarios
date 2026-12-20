@@ -228,6 +228,10 @@
   .choice-top i { font-size:1.2rem; }
   .active .choice-top { color:var(--primary-text); }
   .choice-gap { font-size:1.07rem; font-weight:750; letter-spacing:-.025em; color:var(--text-main); }
+  .choice-recommended {
+    align-self:flex-start; padding:4px 8px; border-radius:6px; font-size:.75rem;
+    color:var(--planner-teal); background:var(--planner-tint); font-weight:750;
+  }
   .choice-gap.compact { color:var(--planner-teal); }
   .choice-week { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; margin:5px 0; }
   .choice-week > span[aria-hidden] {
